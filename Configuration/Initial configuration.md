@@ -73,4 +73,6 @@ authorized_keys:
     YourName@YourHost2
 ```
 
-Now, we are ready to run playbooks for some servwrs! Proceed to the next section of the documentation to learn how to run playbooks for remote machines.
+Now, are we ready to run playbooks for some servers? Not really? Ansible is designed to work with remote machines, so you need to add them to the Ansible inventory first.
+
+Proceed to the [next section of the documentation](Add-host) to learn how to run playbooks for remote machines.
