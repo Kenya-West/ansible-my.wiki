@@ -9,7 +9,8 @@ Imagine you have just bought a VPS and want to set it up for your needs. This se
 
 ### Requirements
 
-    ℹ️ Be advised that server must meet requirements for this project. Check them here.
+> [!NOTE]
+> Be advised that server must meet requirements for this project. Check them [here](Requirements).
 
 - An SSH access to the server from public Internet. Check the hosting provider documentation on how to access your server via SSH, configure the firewall if needed;
 - Root user or user with `sudo` privileges is enabled (99.9% is `root`);

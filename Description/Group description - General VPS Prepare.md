@@ -295,3 +295,19 @@ The main shortcut playbook list for VPS preparation is:
 - **`initial_configure_step2.yaml`** - Common templates for all hosts.
 
 Learn more about the templates in the [Initial configuration](Initial-configuration) wiki page.
+
+## Requirements
+
+### Software requirements
+
+This group requires the following steps to be completed before running the playbooks:
+
+1. **[Prepare Ansible environment](Preparing-Ansible-environment)** - Ensure your server is listed in the inventory file with the correct group;
+2. **[Initial configuration](Initial-configuration)** - Run the initial configuration playbooks to set up the server for Ansible management.
+
+### Hardware requirements
+
+Refer to the [Requirements](Requirements) wiki page for detailed hardware requirements.
+
+> [!NOTE]
+> Despite the requirements page state for 2 GB of RAM and 20+ GB of storage, if you plan to only deploy this group, you can use a VPS with 1 GB of RAM and 10+ GB of storage. However, it is recommended to have at least 2 GB of RAM and 20+ GB of storage for future use because... who knows what you will need in the future? It is better to have more resources than needed, especially when the current prices are low.
