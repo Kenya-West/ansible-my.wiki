@@ -2,6 +2,11 @@
 
 Imagine you have just bought a VPS and want to set it up for your needs. This section will guide you through the initial configuration of your VPS, including setting up some security features (like SSH keys authentication), installing necessary software, configuring shell and environment variables.
 
+### Group and roles information
+
+> [!NOTE]
+> This is a page only about running playbooks to configure VPS. If you want to learn more about this group, go to [Group description - General VPS Prepare](Group_description_-_General_VPS_Prepare) wiki page.
+
 ### Requirements
 
     ℹ️ Be advised that server must meet requirements for this project. Check them here.
