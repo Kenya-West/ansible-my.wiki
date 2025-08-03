@@ -143,7 +143,7 @@ The role uses [`eget`](https://github.com/zyedidia/eget) to install the latest v
   - [`PSFzf`](https://github.com/kelleyma49/PSFzf) - Fuzzy finder integration
 - PowerShell profile setup with custom functions and aliases
 
-### 9. 🐳 Docker Platform Setup
+### 9. Docker Platform Setup
 
 The role establishes a complete Docker platform:
 
