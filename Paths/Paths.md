@@ -1,8 +1,8 @@
 Paths that are served under webserver:
 
-Universal resource access path base is: `internal-network`
+Universal resource access path base is: `internal-network` (default).
 
-For pre-defined paths (that is created by playbooks in this repo), it is: `internal-network/predefined`
+For pre-defined paths (that is created by playbooks in this repo), it is: `internal-network/predefined` (default).
 
 E.g. `https://<YOUR_DOMAIN>/internal-network/predefined/node_exporter/metrics`
 
@@ -14,13 +14,9 @@ Every Docker container that exist in `caddy` network, could also be accessed wit
 | analytics    | node_exporter     | `/internal-network/predefined/node_exporter/metrics`            | /metrics |         |
 | analytics    | docker_exporter   | `/internal-network/predefined/docker_exporter/metrics`            | /metrics |         |
 | analytics    | caddy_exporter    | `/internal-network/predefined/caddy_exporter/metrics`            | /metrics |         |
-| analytics    | cadvisor          | `/internal-network/predefined/cadvisor/metrics`            | /metrics |         |
+| analytics    | logporter         | `/internal-network/predefined/logporter/metrics`            | /metrics |         |
 | analytics    | fail2ban_exporter | `/internal-network/predefined/fail2ban_exporter/metrics`            | /metrics |         |
 | analytics    | vector_exporter   | `/internal-network/predefined/vector_exporter/metrics`            | /metrics |         |
-| vpn          | xui - web         | /metrics            | /metrics |         |
-| vpn          | frp - web         | /metrics            | /metrics |         |
-| vpn          | wg - web          | /metrics            | /metrics |         |
-| vpn          | xray - web        | /metrics            | /metrics |         |
-| vpn          | remna (node) - mTLS       | 48540            |                |         |
-| vpn          | remna (node) - VLESS       | 49981            |                |         |
-| vpn          | remna (server) - web       | 48560            |                |         |
+| vpn          | frp - web         | `/metrics`            | `/metrics` |         |
+| vpn          | wg - web          | `/metrics`            | `/metrics` |         |
+| matrix_server | synapse          | `/internal-network/predefined/matrix/*`            | / |         |
