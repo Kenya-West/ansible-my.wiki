@@ -55,8 +55,7 @@ Nodes use **UFW** together with [ufw-docker](https://github.com/chaifeng/ufw-doc
 
 | Playbook | When |
 |----------|------|
-| `playbooks/networking/ufw.yaml` | Once on a fresh node, **before** ufw-docker: enables UFW, allows SSH (`limit`), 80, 443/tcp+udp and the `PORT` values found in the projects' `.env` files |
-| `playbooks/networking/ufw_docker.yaml` | Installs ufw-docker and the automation service. Requires UFW to be active. Last step of every node profile |
+| `playbooks/networking/ufw_docker.yaml` | Installs ufw-docker and the automation service. Last step of every node profile |
 | `playbooks/networking/ufw_docker_full.yaml` | Migrating an older host: backs up `/etc/ufw/user*.rules` to `/var/backups/ufw`, **deletes every non-SSH rule**, installs ufw-docker, then redeploys Caddy, the Remnawave node and the exporters. Supports `--check` |
 | `playbooks/maintenance/update_ufw_docker.yaml` | Updates the ufw-docker-automated binary and restarts it |
 

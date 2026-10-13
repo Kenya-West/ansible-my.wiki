@@ -129,7 +129,7 @@ backup_restic_node_remotes_base:
 3. Set `rclone_password_obscured` to the output of `rclone obscure '<rclone_password>'`.
 4. Add `rclone_password_base64` (no template creates it, but the restic helper scripts need it), set to the output of `printf '%s' '<rclone_password>' | base64 -w0`.
 
-The backup playbooks are covered in [Deploying a node](Deploying-a-node#step-3-deploy).
+The backup playbooks are covered in [Deploying a node](Deploying-a-node#deploy-in-one-shot).
 
 #### Proxy client (only if you will use `proxy_client`)
 

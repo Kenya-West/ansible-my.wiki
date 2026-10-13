@@ -111,7 +111,6 @@ For example: `tar czf - inventory/production.ini inventory/host_vars inventory/g
 | Step 3 fails at "Ensure that EGET_GITHUB_TOKEN is set" | Set `github_api_token_eget` in `z_common_hosts_secrets/1_general_vps_prepare/api_tokens.yaml` |
 | `No analytics_server resolved for <host>` | The node's `host_relations` don't lead to a host in `analytics_server` |
 | Node domain generation fails / `domains_keys` undefined | No `vpn_server_remnawave` host in `host_relations`, or the panel's `1_domains.yaml` lacks `vpn_server_remnawave_node_base_domains` |
-| `ufw-docker needs active UFW` | Run `networking/ufw.yaml` once first |
 | Caddy has no certificate for the main domain | The A record is missing or not propagated; run `dns/set_record_host.yaml` and wait |
 | `has no vpn_server_remnawave_inbounds_private_keys` | Create the REALITY keys file on the panel ([step 3](Deploying-the-Remnawave-panel#step-3-first-login-and-tokens)) |
 | Cloudflare error 81053/81058 | A record with that name exists without the `managed-by=ansible` tag. Delete it or tag it in Cloudflare |

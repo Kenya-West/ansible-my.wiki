@@ -22,27 +22,7 @@ Check the domains the node will get:
 ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
 ```
 
-### Step 1: DNS records
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml --limit=hetzner-de-1
-```
-
-This creates the node's A records in Cloudflare: its main domain and every Remnawave node domain, pointing at `ansible_host`. Only records tagged `managed-by=ansible` are ever changed. A record you created by hand with the same name makes the playbook fail instead of being overwritten. Run this **before Caddy**: the main domain's certificate uses the HTTP-01 challenge, which needs the record to resolve.
-
-### Step 2: Enable the firewall
-
-`networking/ufw_docker.yaml`, the last step of every node profile, **requires UFW to be active**, and the base setup doesn't enable it. On a fresh node, run once:
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw.yaml --limit=hetzner-de-1
-```
-
-This enables UFW with `limit ssh`, `80/tcp`, `443/tcp` and `443/udp`, plus any extra `Port` lines from `sshd_config`.
-
-### Step 3: Deploy
-
-#### Option A: a profile (one command)
+### Deploy in one shot
 
 ```bash
 # Everything: Caddy, all exporters, FRP, wg-easy, Remnawave node, zapret, MicroWARP, certcopy, backups, ufw-docker
@@ -52,9 +32,21 @@ ansible-playbook -i inventory/production.ini playbooks/profile/node_full.yaml --
 ansible-playbook -i inventory/production.ini playbooks/profile/node_minimal.yaml --limit=hetzner-de-1
 ```
 
-Both profiles start with the DNS step. A play runs only on hosts in its group, so if the node is not in `backup_restic_node`, for example, the backup plays are skipped.
+Both profiles start with the DNS step. A play runs only on hosts in its group, so if the node is not in `backup_restic_node`, for example, the backup plays are skipped. After the profile finishes, go to [Register the node in the panel](#register-the-node-in-the-panel).
 
-#### Option B: group by group
+### Step by step (more control)
+
+Use this if you want to run and check each part yourself.
+
+#### Step 1: DNS records
+
+```bash
+ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml --limit=hetzner-de-1
+```
+
+This creates the node's A records in Cloudflare: its main domain and every Remnawave node domain, pointing at `ansible_host`. Only records tagged `managed-by=ansible` are ever changed. A record you created by hand with the same name makes the playbook fail instead of being overwritten. Run this **before Caddy**: the main domain's certificate uses the HTTP-01 challenge, which needs the record to resolve.
+
+#### Step 2: Deploy group by group
 
 ```bash
 # Web server and VPN
@@ -84,7 +76,7 @@ ansible-playbook -i inventory/production.ini playbooks/scenarios/install_backup_
 
 `install_backup_on_node.yaml` installs rclone, with its encrypted config, and Autorestic with backup and forget cron jobs. At the end it prints the restic repository passwords. **Save them.** They are also in `host_vars/<host>/backup_restic_node/backup_restic_node.yaml`.
 
-### Step 4: Register the node in the panel
+### Register the node in the panel
 
 The Remnawave node only serves users after the panel knows it. Generate the panel's nodes, hosts and profiles from the inventory, as described in [Deploying the Remnawave panel, step 4](Deploying-the-Remnawave-panel#step-4-generate-nodes-hosts-and-profiles). Run it again every time you add a node.
 

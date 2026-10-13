@@ -25,9 +25,23 @@ Leave out `--ask-pass` if root already accepts your key.
 > [!WARNING]
 > Always pass `--limit=<hostname>`. `localhost` is in `general_vps_prepare`, so a run without a limit also hardens your controller.
 
-### Option A: three steps (recommended)
+### One shot
 
-Use this when the provider gives you a root **password**. The first step runs as root, and the next two run as your new user with your key, after password login is disabled.
+When root already accepts your SSH key, the profile playbook runs all three steps in one go, with a 30-second pause after the reboot:
+
+```bash
+ansible-playbook -i inventory/production.ini playbooks/profile/bootstrap.yaml \
+  --limit=hetzner-de-1 -e ansible_user=root
+```
+
+`playbooks/profile/bootstrap_minimal.yaml` does the same without the PowerShell modules and profile, and waits 60 seconds after the reboot. Both end with `scenarios/backup_show_keys.yaml`, which prints the restic keys of a `backup_restic_node` host.
+
+> [!CAUTION]
+> Don't use the one-shot profile with `--ask-pass`. After the reboot root can no longer log in with a password, and the run stops halfway. Use the step-by-step way below in that case.
+
+### Step by step (more control)
+
+Use this when the provider gives you a root **password**, or when you want to run and check each part yourself. The first step runs as root, and the next two run as your new user with your key, after password login is disabled.
 
 #### Step 1: Users, SSH keys, SSH hardening, Fail2Ban
 
@@ -65,20 +79,6 @@ ansible-playbook -i inventory/production.ini playbooks/scenarios/0_start_step3.y
 It installs the apt/snap packages, `eget` and about 55 binary tools, `deb-get` packages (PowerShell, zenith), Python tools with `uv`, Docker with metrics on `172.17.0.1:9323`, Oh My Posh, the bash and PowerShell profiles, and configuration for `micro`, `doas`, `broot` and `btop`. It also sets the hostname to the inventory name and configures journald, locale and logrotate for `~/logs`. The full list is in [Group description – General VPS Prepare](Group-description-General-VPS-Prepare).
 
 This is the longest step. The controller downloads the binaries once, with your GitHub token, and syncs them to the host with rsync, so the controller needs Internet access. The step **fails if `github_api_token_eget` is empty**. Add the token ([Initial configuration](Initial-configuration#step-2-shared-secrets)) and run it again. Every playbook can safely run again.
-
-### Option B: one shot
-
-When root already accepts your SSH key, the profile playbook runs all three steps in one go, with a 30-second pause after the reboot:
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/profile/bootstrap.yaml \
-  --limit=hetzner-de-1 -e ansible_user=root
-```
-
-`playbooks/profile/bootstrap_minimal.yaml` does the same without the PowerShell modules and profile, and waits 60 seconds after the reboot. Both end with `scenarios/backup_show_keys.yaml`, which prints the restic keys of a `backup_restic_node` host.
-
-> [!CAUTION]
-> Don't use option B with `--ask-pass`. After the reboot root can no longer log in with a password, and the run stops halfway. Finish with steps 2 and 3 of option A in that case.
 
 ### Optional: encrypted DNS
 

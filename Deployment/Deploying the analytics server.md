@@ -27,7 +27,6 @@ If this server is not also the panel server, start with DNS and Caddy:
 
 ```bash
 ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml   --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw.yaml        --limit=hetzner-nl-1
 ansible-playbook -i inventory/production.ini playbooks/reverse_proxy/caddy.yaml   --limit=hetzner-nl-1
 ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yaml --limit=hetzner-nl-1
 ```

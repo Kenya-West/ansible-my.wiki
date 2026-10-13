@@ -44,7 +44,6 @@ This creates A records for the server's main domain and all service domains (`rw
 ### Step 2: Caddy and the panel
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw.yaml           --limit=hetzner-nl-1
 ansible-playbook -i inventory/production.ini playbooks/reverse_proxy/caddy.yaml      --limit=hetzner-nl-1
 ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yaml    --limit=hetzner-nl-1
 ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remna.yaml --limit=hetzner-nl-1

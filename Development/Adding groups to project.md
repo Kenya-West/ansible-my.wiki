@@ -28,7 +28,7 @@ mygroup:
       myservice: "{{ mygroup.project.root }}/myservice"
 ```
 
-Other settings go in further files of the same directory. `networking/ufw.yaml` and the remove playbooks find a group's directories through `<group>.project`.
+Other settings go in further files of the same directory. The remove playbooks find a group's directories through `<group>.project`.
 
 ### 3. Secrets
 

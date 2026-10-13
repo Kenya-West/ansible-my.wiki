@@ -86,8 +86,7 @@ Marks: **(D)** is destructive, **(R)** reboots or restarts critical services, an
 
 | Playbook | Purpose |
 |----------|---------|
-| `ufw.yaml` | Enable UFW, allow SSH/80/443 and project ports |
-| `ufw_docker.yaml` | ufw-docker + ufw-docker-automated (UFW must be active) |
+| `ufw_docker.yaml` | ufw-docker + ufw-docker-automated |
 | `ufw_migrate_to_ufw_docker_automated.yaml` | **(D)** delete every non-SSH UFW rule (backed up) |
 | `ufw_docker_full.yaml` | **(D)** migrate + ufw_docker + redeploy Caddy, remna, exporters |
 
