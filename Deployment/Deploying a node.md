@@ -113,7 +113,6 @@ With `caddy_occupy_HTTPS: true` the Remnawave node role only stops the node cont
 
 > [!WARNING]
 > - **wg-easy (`51920/udp`) and FRP (`7000`, `22501–22589/tcp`) have no `UFW_MANAGED` label.** Once ufw-docker is installed, those published ports are blocked from the Internet. Allow them by hand with `sudo ufw-docker allow <container> <port>/<proto>` until the labels are added.
-> - zapret and MicroWARP both bind `127.0.0.1:1080`. `node_full.yaml` installs both, which only matters on hosts where zapret actually starts.
 > - `backup/node/postgres.yaml` references `backup_restic_node_project_structure_end_dirs.postgres`, which is not defined anywhere, so it may fail.
 
 ### Verify
