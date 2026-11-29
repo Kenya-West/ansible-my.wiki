@@ -57,7 +57,7 @@ Credentials for each URL are listed on [Paths](Paths#analytics_server).
 ### How nodes are scraped
 
 - Prometheus uses `file_sd` target files, rendered on the controller from **every host in the `analytics_node` group**. Hosts whose main domain contains `example.tld` are skipped.
-- Each node exposes its exporters on `https://<node main>/internal-network/predefined/<exporter>/metrics` with basic auth. The scrape credentials (`prometheus_server_scrape_credentials`, in `analytics_server_prometheus.yaml`) are generated for this server. Nodes read them through `host_relations` when they deploy.
+- Public nodes normally serve exporters at `https://<node main>/internal-network/predefined/<exporter>/metrics` with basic auth via Caddy. Minimal installs only node_exporter and PushGateway support, so checks for other components may fail until they are installed. [Private origins](Deploying-a-private-node) serve HTTP by default: the controller's SSH route does not give Prometheus access. Make their names resolvable and routes reachable from Prometheus, then configure scrape scheme and port (or use an upstream HTTPS proxy). The generated direct Caddy and node-exporter targets use `domains_keys.main`. Credentials (`prometheus_server_scrape_credentials` in `analytics_server_prometheus.yaml`) come from the related analytics server in inventory.
 - Nodes don't contact the server at deploy time. Their deployment only needs this server to be in the inventory. Pushing to PushGateway and shipping logs need it to be **running**.
 
 **After adding or removing nodes**, refresh the targets without a full redeploy:
@@ -74,6 +74,25 @@ Grafana starts without data sources or dashboards. Log in to `https://grafana.<b
 - **VictoriaMetrics** / **VictoriaLogs**, if you want, with their `httpauth` credentials.
 
 A dashboard for the backup and cron jobs is in the repository: `dashboards/grafana/vps_jobs.json`.
+
+### Infra-billing (optional, separate from monitoring deployment)
+
+Deploy with `playbooks/observability/server/infra_billing.yaml --limit=<server>`.
+Server setup provides `domains_keys.infra_billing` (`ib.<base>`), encryption key
+and Postgres password in `analytics_server_infra_billing.yaml`. Create the API
+token in the application and keep it in the server's ignored/vault host_vars.
+
+Record management is separate: `infra_billing_read.yaml` uses GETs only;
+`infra_billing_show.yaml` prints project UUIDs and grouped services to the console.
+`ansible/infrastructure/add_host_to_billing.yaml` selects one host and project,
+previews its registration and saves the resulting identifiers.
+`infra_billing_sync.yaml --check` previews additive providers/accounts/services,
+and an apply writes only infra-billing. Host exports require explicit opt-in;
+unknown costs stay unknown. There are no Remnawave writes or top-up/payment
+transactions. The controller's provider YAML can be regenerated independently
+with `ansible/infrastructure/regenerate_providers.yaml` (reports sources,
+check mode and backup support). See [Infrastructure providers and billing](Infrastructure-providers-and-billing)
+for the model, source configuration and supported fixed billing periods.
 
 ### Known issues
 

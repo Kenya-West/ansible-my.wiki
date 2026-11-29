@@ -11,27 +11,14 @@ Replace `hetzner-nl-1` with your server's hostname. All files mentioned below ar
 
 | # | Where | What |
 |---|-------|------|
-| 1 | controller | Fill in the install-time placeholders |
-| 2 | server | DNS, firewall, Caddy, panel |
-| 3 | panel UI | Log in, then create the API key, API token and node secret key; copy them into the inventory |
-| 4 | controller | Generate nodes, hosts, profiles and squads in the panel |
-| 5 | nodes | [Deploy the nodes](Deploying-a-node), then enable them in the panel |
+| 1 | controller | Check DNS, host relations, and application settings |
+| 2 | server | DNS, Caddy, firewall and panel; the panel play generates missing credentials |
+| 3 | panel UI | Verify portal/MFA and panel login; finish any setup not managed by the credentials role |
+| 4 | controller | After deploying the nodes, preview and apply panel objects |
 
 ### Before you start
 
-[Adding a server](Adding-a-server) printed the files that still contain `<placeholders>`. These must be filled in **before the first install**:
-
-| File | Variable | Value |
-|------|----------|-------|
-| `vpn_server_remnawave/remna_server.yaml` | `vpn_server_remnawave_app_secret` | a long random string (the panel's `APP_SECRET`) |
-| same | `vpn_server_remnawave_postgres_password` | a random password |
-| same | `vpn_server_remnawave_webhook_secret_header` | exactly 64 characters `[a-zA-Z0-9]` |
-| same | `vpn_server_remnawave_subscription_meta_title` / `_description` | text shown on subscriptions |
-| same | Telegram notification token and chat IDs | optional, for panel notifications |
-
-Generate random values with, for example, `openssl rand -hex 32` (64 characters).
-
-You'll fill the remaining placeholders in step 3, after the panel is running.
+Check the placeholders printed by [Adding a server](Adding-a-server). `configure_remnawave_panel_credentials` fills the missing panel, database, portal and consumer credentials that it manages. Leave its marked placeholders in place. Set your application metadata and any external bot/notification tokens for the add-ons you actually use. Keep the controller's inventory writable for credential write-back and protect the files and their backups as secrets. The controller must be able to reach the panel's public HTTPS endpoint for portal API key verification and later panel operations.
 
 ### Step 1: DNS
 
@@ -39,7 +26,7 @@ You'll fill the remaining placeholders in step 3, after the panel is running.
 ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml --limit=hetzner-nl-1
 ```
 
-This creates A records for the server's main domain and all service domains (`rw.<base>`, `sub.<base>`, `miniapp.<base>`, ... and the analytics domains if the server is also in `analytics_server`).
+This creates A records for the server's main and service domains. If DNS is managed outside the project, create the records with your DNS provider instead. For a dedicated server, check the [public Caddy setup](Adding-a-server#public-caddy-on-a-new-server).
 
 ### Step 2: Caddy and the panel
 
@@ -49,60 +36,35 @@ ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yam
 ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remna.yaml --limit=hetzner-nl-1
 ```
 
-`remna.yaml` deploys the Remnawave backend, PostgreSQL, Valkey and `remnawave/caddy-with-auth`, an authentication portal in front of the panel, behind the host's Caddy.
+`remna.yaml` deploys the backend, PostgreSQL, Valkey and the authentication portal behind the host's Caddy. It fills missing install-time secrets before rendering the stack. After startup it registers or verifies the panel superadmin, obtains missing per-consumer panel API tokens and the node `SECRET_KEY`, and configures the portal credentials and MFA. Existing values are not blindly rotated. The [credentials role](https://github.com/Kenya-West/ansible-my/tree/master/roles/configure_remnawave_panel_credentials) documents `--tags credentials`, recovery, and write-back (including `remna_credentials.yaml` for variables without a defining file).
 
 ### Step 3: First login and tokens
 
-The panel is not reachable at a guessable URL:
+Use `https://rw.<base>/<vpn_server_remnawave_custom_login_route_route>` (substitute the actual panel domain). Use the portal's `vpn_server_remnawave_custom_login_route_user` and `vpn_server_remnawave_custom_login_route_password`, and import the written `vpn_server_remnawave_custom_login_route_mfa_uri` into your authenticator. Sign in to Remnawave with the separate panel superadmin credentials. Treat the TOTP URI like a password. Verify the controller now has `vpn_server_remnawave_node_secret_key` before deploying nodes.
 
-- **Login page:** `https://rw.<base>/<vpn_server_remnawave_custom_login_route_route>`. The route is a generated secret in `vpn_server_remnawave/remna_custom_login.yaml`.
-- **Portal account:** user `standard_user`, e-mail `emails.main`, password `vpn_server_remnawave_custom_login_route_password` (same file).
-- The portal **requires MFA**. Set up an authenticator app on first login.
+The credentials role also fills `vpn_server_remnawave_inbounds_private_keys` when it is missing. It adopts keys from existing panel profiles where possible and asks the panel to generate keys for new inbound tags. By default it saves them in `vpn_server_remnawave/inbounds_private_keys.yaml` under the panel's host variables. Back up that file securely and do not regenerate it to troubleshoot a live profile: a new private key changes the public key clients need.
 
-Then create the tokens and copy each one into the inventory:
-
-| # | Where in the UI | Copy to | Used by |
-|---|-----------------|---------|---------|
-| a | Auth portal → **Settings → API Keys** (`/<login route>/settings/apikeys`) | `vpn_server_remnawave_custom_login_route_api_token` in `remna_custom_login.yaml` | All API calls go through the portal; the subscription page uses it too |
-| b | Remnawave → create the **admin** user | — | You |
-| c | Remnawave → **API tokens** → new token | `vpn_server_remnawave_api_token` in `remna_server.yaml` | The generate playbooks (step 4) |
-| d | Remnawave → **Nodes** → *Create node*: copy the `SECRET_KEY` value from the shown compose snippet, then cancel. It is the same for every node of the panel | `vpn_server_remnawave_node_secret_key` in `remna_server.yaml` | Every Remnawave node relating to this panel |
-| e | Remnawave → **Users** → a service user | `service_user_id` (UUID) in `remna_setup.yaml` | Chain outbounds between nodes |
-| f | Remnawave → **Internal squads** → create the squads listed in `vpn_server_remnawave_internal_squads_inbounds` (default `Default-Squad`) | — | The squads stage only adds inbounds to existing squads |
-
-Then fill in the REALITY settings, which no template generates:
-
-```yaml
-# vpn_server_remnawave/remna_setup.yaml
-vpn_server_remnawave_xray_reality_password: <random password>
-
-# vpn_server_remnawave/inbounds_private_keys.yaml (create it)
-vpn_server_remnawave_inbounds_private_keys:
-  common: <X25519 private key>          # used by every inbound without its own key
-  specific:                             # optional, per inbound tag
-    - id: VLESS_TCP_REALITY
-      privateKey: <X25519 private key>
-```
-
-Generate an X25519 key pair with `xray x25519`, for example `docker run --rm ghcr.io/xtls/xray-core x25519`.
+Review the internal squads (the standard setup expects `Default-Squad`) and finish the outbound settings in `vpn_server_remnawave/remna_setup.yaml` before generating chains. `service_user_id` is the UUID of the panel user the chain outbounds authenticate as. Despite its name, `vpn_server_remnawave_xray_reality_password` must be the X25519 **public key** matching the destination inbound, not a random password. The shipped templates read one value for all chain outbounds. If their destination inbounds use different key pairs, adapt the outbound templates before enabling those chains.
 
 > [!IMPORTANT]
-> All panel API calls run **from the controller** (`delegate_to: localhost`), so the controller must be able to reach `https://rw.<base>`.
+> Panel generation and verification run **from the controller**, which must be able to reach the public panel URL. Initial superadmin setup during panel installation instead talks to the backend on the panel host.
 
 ### Step 4: Generate nodes, hosts and profiles
 
-[Add your nodes](Adding-a-node) to the inventory first, with `host_relations` pointing to this panel. Then:
+[Register and deploy the nodes](Deploying-a-node) first, with `host_relations` pointing to this panel. Run these commands **against the panel**:
 
 ```bash
-# Dry run: show what would change
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1 --check --diff
+# Preview panel changes without writing inventory
+ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1 --check
 
 # Apply
 ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1
 
-# Read-only consistency check
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_verify.yaml --limit=hetzner-nl-1
+# Report consistency without writing inventory
+ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_verify.yaml --limit=hetzner-nl-1 --check
 ```
+
+Generation and verification both try to fill missing inbound keys before building the model. In `--check` those keys are temporary and consistency problems are reported without failing the play. Once keys are saved, run verification without `--check` if you want consistency problems to fail the command. Keep any `--diff` output private: a profile diff can contain private keys.
 
 `remnawave_generate_all.yaml` builds a model from the inventory and runs these stages in order. Each stage also has its own playbook:
 
@@ -117,10 +79,10 @@ ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/re
 
 Run the single-stage playbooks in this order. To run only some stages: `-e vpn_server_remnawave_generate_stages='[snippets,hosts]'`.
 
-**Safe by design:**
+**Review before applying:**
 
 - Everything the role creates is tagged `MANAGED_BY:ANSIBLE` and `ENVIRONMENT:<inventory file name>`. Untagged objects and objects of another inventory (`staging.ini`) are left alone.
-- New nodes and hosts are created **disabled**. Enable them in the UI after the nodes are deployed, or set `vpn_server_remnawave_nodes_publish_state` / `vpn_server_remnawave_hosts_publish_state` in `group_vars/vpn_server_remnawave/`.
+- The tracked inventory sets `vpn_server_remnawave_nodes_publish_state` and `vpn_server_remnawave_hosts_publish_state` to `enabled`. Set both to `disabled` before generating objects that must not start serving until later; rerun with the intended publish state once ready.
 - Pruning disables hosts and nodes that are no longer in the inventory. Unused generated config profiles are **deleted**.
 - Never rename a live inbound tag.
 
@@ -137,9 +99,9 @@ The data behind the generation is in `inventory/group_vars/vpn_server_remnawave/
 | `server_names.yaml` | REALITY `serverNames`, built from the Xray base domain |
 | `main.yaml` | tags, subscription path |
 
-### Step 5: Deploy the nodes
+### Reconcile external squads
 
-Follow [Deploying a node](Deploying-a-node). The Remnawave node reads `vpn_server_remnawave_node_secret_key` from this panel's `host_vars`. Only the panel's IPv4 address may reach the node control port (`48540`). Then enable the nodes and hosts in the panel.
+Optional: configure `vpn_server_remnawave_squads_sync` in `inventory/group_vars/vpn_server_remnawave/squads_sync.yaml` and preview `playbooks/anti_censorship/server/remnawave_sync_squads.yaml --limit=hetzner-nl-1 --check`. The first matching internal-squad rule wins. An empty external name clears the assignment; `remove` prune mode also clears assignments to managed external squads for users no longer matched. Review the affected users, exclusion settings and conflicts before applying. This is separate from generation and only changes external squad assignments. See the [squad sync role](https://github.com/Kenya-West/ansible-my/tree/master/roles/configure_remnawave_panel_sync_squads).
 
 ### Add-ons (optional)
 
@@ -147,7 +109,7 @@ All of these run on the panel host. Fill in their files in `vpn_server_remnawave
 
 | Add-on | Playbook | Domain | Needs |
 |--------|----------|--------|-------|
-| Subscription page | `anti_censorship/server/remna_subpage.yaml` | `sub.<base>` | `vpn_server_remnawave_subscription_api_token` (64 chars), the portal API key |
+| Subscription page | `anti_censorship/server/remna_subpage.yaml` | `sub.<base>` | Run the panel's credentials phase first; review subscription metadata |
 | Telegram mini app | `anti_censorship/server/remna_tg_miniapp.yaml` | `miniapp.<base>` | `remna_miniapp.yaml`: panel API token, portal API key, buy link; also set `vpn_server_remnawave_tg_miniapp_bot_token` (not in the template) |
 | Bedolaga bot | `anti_censorship/server/remna_tgbot_bedolaga.yaml` | `bot.<base>` | `remna_bot_bedolaga.yaml`: bot token, admin IDs, panel API key, `remnawave_api_url` (no scheme) |
 | Bedolaga cabinet | `anti_censorship/server/remna_tgbot_bedolaga_cabinet.yaml` | `account.<base>` | `remna_bot_bedolaga_cabinet.yaml`: `cabinet_jwt_secret`, shared with the bot. Deploy together with the bot |
@@ -158,9 +120,15 @@ All of these run on the panel host. Fill in their files in `vpn_server_remnawave
 
 ### Backups of the panel
 
-- `anti_censorship/server/remnawave_get_backup.yaml` downloads a database dump to `temp/` in the repository. The host must also be in `backup_restic_node`.
-- `remna.yaml --tags backup_controller` downloads a dump before updating.
-- `backup/node/postgres.yaml` schedules regular `pg_dump` runs into the restic backups.
+- `anti_censorship/server/remnawave_get_backup.yaml` makes a fresh dump and downloads it to `temp/`. The host needs `backup_restic_node` membership and an installed PostgreSQL backup runner and target. Enroll it via the panel play's `--tags declare_backups` and [configure scheduled backups](Backups-and-scheduled-jobs).
+- `remna.yaml --tags backup_controller` requests only the controller backup; do not assume a regular update takes a dump. Run it separately before updating.
+
+### Reset a development panel
+
+> [!CAUTION]
+> This deletes the panel database and issues new panel tokens and a new node key. It is for disposable development panels, not routine updates. The portal and its MFA are preserved.
+
+Preview `playbooks/maintenance/remnawave_panel_reset.yaml` with `--limit=<staging-panel> -e remnawave_panel_reset_confirm=<staging-panel> --check` against your staging inventory. The real run requires the same hostname confirmation and downloads a database backup by default. Keep that backup and the old inventory copy. After reset, regenerate the panel objects and redeploy the nodes and add-ons that use its replaced credentials. See the [reset role](https://github.com/Kenya-West/ansible-my/tree/master/roles/configure_remnawave_panel_reset).
 
 ### Removing
 

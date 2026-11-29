@@ -7,7 +7,7 @@ Ports a host listens on, and whether they are reachable from the Internet. Most 
 | Group | Service | Port | Variable | Firewall |
 |-------|---------|------|----------|----------|
 | all | SSH | `22/tcp`, plus `ssh_ports_to_add` | `ssh_ports_to_add` (`group_vars/general_vps_prepare/ssh_ports.yaml`) | UFW `limit` |
-| vpn_caddy | Caddy HTTP (ACME, redirects) | `80/tcp` | `caddy_external_ports_allowlist__base` | `UFW_MANAGED` label |
+| vpn_caddy | Caddy or nginx cover HTTP (ACME, redirects) | `80/tcp` | `caddy_external_ports_allowlist__base` | `UFW_MANAGED` label |
 | vpn_caddy | Remnawave node (Xray, VLESS + REALITY over TCP or XHTTP) | `443/tcp` | inbound `port` in `group_vars/vpn_server_remnawave/config_profiles.yaml`; protocol from `remna_node_primary_protocol_type` | `UFW_MANAGED` label |
 | vpn_caddy | Caddy HTTPS (only with `caddy_occupy_HTTPS: true`, i.e. without a Remnawave node) | `443/tcp` | `caddy_occupy_HTTPS` | `UFW_MANAGED` label |
 | vpn_caddy | FRP dashboard and web tunnels (through Caddy) | `48510/tcp` | `frp_web_external_port` | `UFW_MANAGED` label (`caddy_external_ports_allowlist__frp`) |
@@ -22,6 +22,10 @@ Ports a host listens on, and whether they are reachable from the Internet. Most 
 > FRP and wg-easy publish their ports without the `UFW_MANAGED` label, so with ufw-docker active they can't be reached from outside. Until the labels are added to the roles, open them by hand, for example `sudo ufw-docker allow wg 51920/udp`.
 
 Optional `*_external_port` variables (`grafana_external_port`, `matrix_server_external_port`, `vpn_server_remnawave_external_port`, bot ports, ...) open extra ports. All of them are undefined by default.
+
+### Private origins
+
+`private_caddy` publishes HTTP over `80/tcp` by default, without public TLS or UFW-Docker provisioning. Restrict it to the intended private network or upstream reverse proxy. The inventory's `ansible_port` is the SSH port the controller dials and can differ from the port sshd listens on inside a NAT guest. See [Deploying a private node](Deploying-a-private-node).
 
 ### Internal ports
 
@@ -47,7 +51,7 @@ UFW allows `172.16.0.0/12` to reach `9100/tcp` and `9323/tcp`, so Caddy's contai
 
 ### How the firewall works
 
-Nodes use **UFW** together with [ufw-docker](https://github.com/chaifeng/ufw-docker) and [ufw-docker-automated](https://github.com/kevinf100/ufw-docker-automated), the kevinf100 fork:
+Public nodes use **UFW** together with [ufw-docker](https://github.com/chaifeng/ufw-docker) and [ufw-docker-automated](https://github.com/kevinf100/ufw-docker-automated), the kevinf100 fork:
 
 - Docker normally bypasses UFW. ufw-docker adds `DOCKER-USER` rules so that published container ports are **blocked by default**.
 - ufw-docker-automated watches containers and opens a port when the container has the label `UFW_MANAGED: "TRUE"`. `UFW_ALLOW_FROM: "<cidr>-<port>-<comment>;..."` restricts the sources.
@@ -55,7 +59,7 @@ Nodes use **UFW** together with [ufw-docker](https://github.com/chaifeng/ufw-doc
 
 | Playbook | When |
 |----------|------|
-| `playbooks/networking/ufw_docker.yaml` | Installs ufw-docker and the automation service. Last step of every node profile |
+| `playbooks/networking/ufw_docker.yaml` | Installs ufw-docker and the automation service. Last step of the minimal/full public node profiles, not part of the private or essentials profiles |
 | `playbooks/networking/ufw_docker_full.yaml` | Migrating an older host: backs up `/etc/ufw/user*.rules` to `/var/backups/ufw`, **deletes every non-SSH rule**, installs ufw-docker, then redeploys Caddy, the Remnawave node and the exporters. Supports `--check` |
 | `playbooks/maintenance/update_ufw_docker.yaml` | Updates the ufw-docker-automated binary and restarts it |
 

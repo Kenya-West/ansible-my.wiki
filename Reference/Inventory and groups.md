@@ -9,7 +9,7 @@ Each capability of a host is an **inventory group**. You add or remove a capabil
 | Group | Joined by | Purpose | Variables |
 |-------|-----------|---------|-----------|
 | `general_vps_prepare` | every host (automatic) | Users, SSH hardening, packages, Docker, shell. See [Group description – General VPS Prepare](Group-description-General-VPS-Prepare) | `group_vars/general_vps_prepare/` |
-| `domain_management` | every host (automatic) | DNS records through the Cloudflare API (`playbooks/dns/*`) | `group_vars/domain_management/dns.yaml` |
+| `domain_management` | public hosts with managed DNS | DNS records through the Cloudflare API (`playbooks/dns/*`). Public node registration can omit it for manual DNS | `group_vars/domain_management/dns.yaml` |
 
 #### Node groups
 
@@ -18,6 +18,8 @@ Each capability of a host is an **inventory group**. You add or remove a capabil
 | `vpn_caddy` | Caddy web server, FRP, wg-easy, Remnawave node (Xray), zapret, WARP, UFW-Docker. See [Group description – VPN (Caddy)](Group-description-VPN-Caddy) | `group_vars/vpn_caddy/` |
 | `analytics_node` | node_exporter, Docker metrics, fail2ban exporter, logporter, Vector, PushGateway client; scraped by the analytics server | `group_vars/analytics_node/` |
 | `backup_restic_node` | rclone + Restic/Autorestic backups, PostgreSQL/MongoDB dumps | `group_vars/backup_restic_node/` |
+| `private_caddy` | Plain HTTP on a LAN host or private origin; no public DNS/TLS or `vpn_caddy` membership. See [Deploying a private node](Deploying-a-private-node) | `group_vars/private_caddy/` |
+| `keep_running_on_lid_close` | Opt-in for laptops that should not suspend on lid close | `playbooks/bootstrap/disabled_suspend_after_lid_close.yaml` |
 | `proxy_client` | FRP client (`frpc`) connecting to an FRP server | `group_vars/proxy_client/` |
 | `git_sync` | Syncs Git repositories on the host | `group_vars/git_sync/` |
 
@@ -30,16 +32,9 @@ Each capability of a host is an **inventory group**. You add or remove a capabil
 | `backup_restic_server` | Restic REST server | `group_vars/backup_restic_server/` + server `host_vars` |
 | `matrix_server` | Matrix Synapse | `group_vars/matrix_server/` + server `host_vars` |
 
-#### Region groups
+#### Regions
 
-These are added automatically by [Adding a node](Adding-a-node) for hosts in the `russia` deployment region:
-
-| Group | Meaning |
-|-------|---------|
-| `vps_russia` | The host is in Russia |
-| `vpn_caddy_russia_chain` | A `vpn_caddy` host in Russia, used as an entry (chain) node |
-
-Regional APT/pip/Docker mirrors don't depend on these groups. They depend on `country_code`, the second part of the hostname.
+The wizard does not add region-specific groups. Domain names use the [computed deployment region](Domains-and-host-relations#region). Regional APT, Python and Docker mirrors use `country_code`; the panel selects entry nodes through `vpn_server_remnawave_hosts_chain.entry_country_codes` in `inventory/group_vars/vpn_server_remnawave/hosts.yaml`.
 
 #### Children groups
 
@@ -52,13 +47,17 @@ analytics_node
 [servers_with_domains:children]
 vpn_caddy
 analytics_node
+
+[caddy:children]
+vpn_caddy
+private_caddy
 ```
 
-`servers_with_domains` carries the certificate access settings (`group_vars/servers_with_domains/certaccess.yaml`).
+`caddy` is the target of `reverse_proxy/caddy.yaml`. If an existing inventory still declares `[local_caddy]` or has that entry under `[caddy:children]`, migrate its hosts to `private_caddy` and update the child entry. Do not add a second `[caddy:children]` section or regenerate your live inventory just to update its groups.
 
 ### Hostnames
 
-The setup playbooks name hosts `<provider>-<country>-<index>`, for example `hetzner-de-1`. Keep this convention even if you add hosts by hand: `country_code` is parsed from the second part (`inventory/group_vars/all/0_defaults/country_code.yaml`) and drives the deployment region, the domain names and the mirrors. A host whose name doesn't follow it needs `country_code` set in its `host_vars`.
+The setup playbooks name hosts `<provider>-<country>-<index>`, for example `hetzner-de-1`. Keep this convention even if you add hosts by hand: `country_code` is parsed from the second part (`inventory/group_vars/all/0_defaults/country_code.yaml`) and drives the deployment region, the domain names and the mirrors. A host whose name doesn't follow it needs `country_code` set in its `host_vars`. The private-node wizard does this automatically and stores its SSH port separately from its internal service name.
 
 ### Variable layers
 
@@ -87,6 +86,6 @@ Files that roles copy to hosts live in `assets/hosts-list/`:
 > [!WARNING]
 > Run every deployment playbook with `--limit=<hostname>` (or a group). Without it, the playbook also targets the controller.
 
-To manage a local machine on purpose, use `playbooks/profile/local.yaml` or `playbooks/scenarios/0_start_local.yaml`.
+To manage a local machine on purpose, review `playbooks/profile/local.yaml` and target it explicitly. This is not the private-node workflow.
 
 To add your own group, see [Adding groups to project](Adding-groups-to-project).

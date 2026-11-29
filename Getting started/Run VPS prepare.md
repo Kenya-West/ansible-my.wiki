@@ -1,99 +1,55 @@
 ## Run VPS prepare
 
-This page turns a freshly bought VPS into a hardened base host. Ansible creates your user, installs your SSH keys, disables password login, sets up Fail2Ban, updates and reboots the system, and installs the tool set, Docker and shell profiles. It applies the [`general_vps_prepare`](Group-description-General-VPS-Prepare) group, which every server and node is in.
+For a new **public node** whose service prerequisites are ready, use **`playbooks/profile/all_minimal.yaml`**. It prepares the OS and deploys the minimal node stack in one run. To prepare only the OS and Docker (for example, on a dedicated panel, analytics server, or private origin), use **`bootstrap_minimal.yaml`** instead. Register the host first: [public node](Adding-a-node), [server](Adding-a-server), or [private node](Deploying-a-private-node).
 
-> [!NOTE]
-> Previous step: [Adding a server](Adding-a-server) or [Adding a node](Adding-a-node). Next step: [Deploying the Remnawave panel](Deploying-the-Remnawave-panel), [Deploying the analytics server](Deploying-the-analytics-server) or [Deploying a node](Deploying-a-node).
+### Choose a profile
 
-### Minimum on the host
+All files in this table are under `playbooks/profile/`. Imported plays still filter by group. The minimal profiles do **not** deploy FRP, wg-easy (WireGuard), Fail2Ban/Docker exporters, LogPorter, Vector, or backups. Joining `backup_restic_node` alone does not install or schedule a backup.
 
-You don't install anything on the host by hand. Make sure that:
+| Profile | Use it when | What it runs |
+|---------|-------------|--------------|
+| `all_minimal.yaml` | **Preferred for a fresh public node** | Minimal bootstrap, DNS, node_exporter and PushGateway setup, Caddy, Remnawave node, zapret, certcopy, cover, MicroWARP and UFW-Docker |
+| `all_full.yaml` | Fresh public node that needs the full toolset and all selected node services | Full bootstrap and full node deployment; adds FRP, wg-easy, remaining exporters and log shipping, and the backup stack |
+| `bootstrap_minimal.yaml` | Base host, central server, or first half of a split deployment | Users and keys, SSH hardening, Fail2Ban, IPv4 preference, regional APT setup, upgrade and conditional reboot; required APT/external-repo/PPA/binary selections, Docker and mirrors, hostname and locale |
+| `bootstrap_full.yaml` | Same base setup, with the full operator toolset | Adds the optional package lists, deb-get and Python tools, Bash/PowerShell and CLI configuration, Docker prune timer and log/journal setup. Includes `clear_cache` (truncates `/var/log` files) and can display Restic keys |
+| `bootstrap_essentials.yaml` | Add operator tools after a successful minimal bootstrap | Extra packages, binaries and configuration; no user handoff, OS upgrade/reboot or Docker install. Also includes `clear_cache` and backup key display |
+| `node_minimal.yaml` / `node_full.yaml` | Deploy services to an already prepared public node | The corresponding node portion, without the SSH/OS bootstrap. See [Deploying a node](Deploying-a-node) |
+| `node_essentials.yaml` | Add services omitted by `node_minimal.yaml` | Observability stack (including reruns of node_exporter and PushGateway), FRP, wg-easy and rclone → PostgreSQL → MongoDB → Autorestic for eligible hosts. It does not rerun DNS/Caddy or the firewall; review access before exposing new services |
+| `node_private.yaml` | Deploy to a prepared LAN host or private HTTP origin | Private Caddy, optional lid-close policy, observability and backups. See [Deploying a private node](Deploying-a-private-node) |
+| `local.yaml` | Deliberately manage the controller or a local workstation | Base packages and operator configuration, not private-node deployment. Review the package/config changes and target explicitly |
 
-- the host runs Ubuntu 24.04+ and has Python 3 (stock cloud images do);
-- you can SSH in as `root` (or a `sudo` user) from the controller, with a password or with a key the provider installed;
-- the hostname is in the inventory ([Adding a node](Adding-a-node) / [Adding a server](Adding-a-server));
-- your real public key is in `ssh_keys.yaml` ([Initial configuration, step 3](Initial-configuration#step-3-manual-edits)).
+The old `profile/bootstrap.yaml` name was replaced by `bootstrap_full.yaml`. The `scenarios/0_start*.yaml` files remain for compatibility, but are not the recommended fresh-host workflow. In particular, the legacy first step does not switch users and test key login before hardening SSH.
 
-Test the connection first (replace `hetzner-de-1` with your hostname):
+### Before the first run
 
-```bash
-ansible -i inventory/production.ini hetzner-de-1 -m ping -e ansible_user=root --ask-pass
-```
+- Use a supported Ubuntu host with Python 3, reachable over SSH from the controller. Have console access in case the SSH listener or firewall changes.
+- Set real `authorized_keys` and the controller's matching private key. Set `github_api_token_eget`: controller-side binary downloads require it even with the minimal package list. See [Initial configuration](Initial-configuration#step-3-manual-edits).
+- If using an `all_*` profile, finish the [node prerequisites](Deploying-a-node#before-you-start) first. These profiles do not install the central panel, analytics stack or Restic server.
+- Check the exact target and SSH endpoint. `localhost` is in several deployment groups; an unscoped play can change your controller. Review `--list-hosts` with the same `--limit` before applying to a new inventory.
 
-Leave out `--ask-pass` if root already accepts your key.
+### Bootstrap with the provider account, then switch to your key
 
-> [!WARNING]
-> Always pass `--limit=<hostname>`. `localhost` is in `general_vps_prepare`, so a run without a limit also hardens your controller.
-
-### One shot
-
-When root already accepts your SSH key, the profile playbook runs all three steps in one go, with a 30-second pause after the reboot:
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/profile/bootstrap.yaml \
-  --limit=hetzner-de-1 -e ansible_user=root
-```
-
-`playbooks/profile/bootstrap_minimal.yaml` does the same without the PowerShell modules and profile, and waits 60 seconds after the reboot. Both end with `scenarios/backup_show_keys.yaml`, which prints the restic keys of a `backup_restic_node` host.
-
-> [!CAUTION]
-> Don't use the one-shot profile with `--ask-pass`. After the reboot root can no longer log in with a password, and the run stops halfway. Use the step-by-step way below in that case.
-
-### Step by step (more control)
-
-Use this when the provider gives you a root **password**, or when you want to run and check each part yourself. The first step runs as root, and the next two run as your new user with your key, after password login is disabled.
-
-#### Step 1: Users, SSH keys, SSH hardening, Fail2Ban
+Replace `hetzner-de-1` and `root` as appropriate. Use the provider password only if required:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/scenarios/0_start_step1.yaml \
-  --limit=hetzner-de-1 -e ansible_user=root --ask-pass
+ansible-playbook -i inventory/production.ini playbooks/profile/all_minimal.yaml \
+  --limit=hetzner-de-1 -e bootstrap_user=root --ask-pass
 ```
 
-Enter the root password when prompted. `0_start_step1.yaml` imports:
+For a provider-installed key, omit `--ask-pass`. If you already have key access as `standard_user`, omit both options. Use `bootstrap_minimal.yaml` in the same command for the base-only path.
 
-| Playbook | What it does |
-|----------|--------------|
-| `bootstrap/users.yaml` | Creates the users in `users_to_set` (your standard user) with passwordless `sudo` |
-| `bootstrap/keys.yaml` | Adds `authorized_keys` to each user |
-| `bootstrap/ssh_ports.yaml` | Adds extra `Port` lines from `ssh_ports_to_add` (empty by default, so SSH stays on 22) and restarts SSH |
-| `bootstrap/disable_password_auth.yaml` | `devsec.hardening.ssh_hardening`: key-only login, `AllowUsers` limited to your users and root. Aborts if your key is not on the host |
-| `bootstrap/fail2ban.yaml` | `oefenweb.fail2ban` with the systemd backend |
+If the provider account needs a password for `sudo`, use the [separate user and key setup plays](Deploying-a-private-node#2-bootstrap-over-ssh) first; the same SSH procedure works for a public host. Then run the selected profile as `standard_user`.
 
-Before you go on, check that key login works: `ssh <standard_user>@<ip>`.
+**Do not use `-e ansible_user=…` with `all_*` or `bootstrap_{minimal,full}`.** Extra variables would override the profile's switch to `standard_user`. The profile creates the account and installs the keys, drops the bootstrap connection, then pings the host as `standard_user` **before** changing SSH ports and disabling password authentication. If the key check fails, fix it before hardening. After a partial run that already disabled password login, reconnect with the standard user's key instead of trying the initial password again.
 
-#### Step 2: Mirrors, update, reboot
+The upgrade may trigger a reboot. `reconnect_initial_delay`, `reconnect_sleep` and `reconnect_timeout` are configurable; `inventory/group_vars/general_vps_prepare/reconnect.yaml` currently sets 45, 10 and 180 seconds. Verify a fresh SSH session and `sudo -n id -u` (expect `0`) after preparation. The firewall in an `all_*` flow is also worth checking from a fresh session.
 
-```bash
-ansible-playbook -i inventory/production.ini playbooks/scenarios/0_start_step2.yaml --limit=hetzner-de-1
-```
+### Add what you need next
 
-It sets regional APT mirrors (only on hosts whose country code is `ru`), upgrades all packages and reboots. Wait 10–30 seconds for the host to come back.
-
-#### Step 3: Packages, Docker, shell
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/scenarios/0_start_step3.yaml --limit=hetzner-de-1
-```
-
-It installs the apt/snap packages, `eget` and about 55 binary tools, `deb-get` packages (PowerShell, zenith), Python tools with `uv`, Docker with metrics on `172.17.0.1:9323`, Oh My Posh, the bash and PowerShell profiles, and configuration for `micro`, `doas`, `broot` and `btop`. It also sets the hostname to the inventory name and configures journald, locale and logrotate for `~/logs`. The full list is in [Group description – General VPS Prepare](Group-description-General-VPS-Prepare).
-
-This is the longest step. The controller downloads the binaries once, with your GitHub token, and syncs them to the host with rsync, so the controller needs Internet access. The step **fails if `github_api_token_eget` is empty**. Add the token ([Initial configuration](Initial-configuration#step-2-shared-secrets)) and run it again. Every playbook can safely run again.
+- Base-only server: deploy [Remnawave](Deploying-the-Remnawave-panel), [analytics](Deploying-the-analytics-server) or [another server service](Deploying-other-servers) separately.
+- Base-only public node: start at [Deploying a node](Deploying-a-node); if the `all_*` profile already ran, skip the node profile and verify the deployment.
+- Private node: finish with `node_private.yaml` as described in [Deploying a private node](Deploying-a-private-node).
 
 ### Optional: encrypted DNS
 
-`playbooks/base/dns.yaml` is **not** part of the steps above. It replaces the system resolver with `dnscrypt-proxy` on `127.0.0.1:53` (upstreams Cloudflare, Google, Yandex, with plain-DNS fallbacks), and disables `systemd-resolved` and cloud-init DNS management. Run it separately if you want it:
-
-```bash
-ansible-playbook -i inventory/production.ini playbooks/base/dns.yaml --limit=hetzner-de-1
-```
-
-### Result
-
-You can now log in as `<standard_user>` with your key. The host has Docker, the CLI tool set and a configured shell. Password login is disabled.
-
-Next, depending on the host's groups:
-
-- a `vpn_server_remnawave` server: [Deploying the Remnawave panel](Deploying-the-Remnawave-panel);
-- an `analytics_server` server: [Deploying the analytics server](Deploying-the-analytics-server);
-- a node: [Deploying a node](Deploying-a-node).
+`playbooks/base/dns.yaml` is not part of these profiles. It switches resolution to local dnscrypt-proxy and changes systemd-resolved/cloud-init DNS handling. Test this separately with console access, especially on a private network with internal DNS requirements. See the [dns_stack role](https://github.com/Kenya-West/ansible-my/tree/master/roles/dns_stack).

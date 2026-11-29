@@ -63,7 +63,7 @@ It asks for:
 |--------|----------|
 | Main e-mail address | Contacts (not used by roles yet) |
 | E-mail address for the domains | Domain-related configs; defaults to the main address |
-| GitHub API token for eget | Binary downloads on the controller. **Required in practice**: step 3 of [Run VPS prepare](Run-VPS-prepare) fails without it |
+| GitHub API token for eget | Binary downloads on the controller. **Required for the download-based VPS bootstrap profiles**. See [Run VPS prepare](Run-VPS-prepare) |
 | GitHub API token for deb-get | Same; Enter reuses the eget token |
 | ACME e-mail address | Let's Encrypt account; defaults to the domains address |
 | Cloudflare API token | DNS records and DNS-01 certificates (optional) |
@@ -100,7 +100,7 @@ authorized_keys:
   - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... alice@desktop"
 ```
 
-Ansible installs these keys for the standard user on every host. The playbook that disables password authentication refuses to run when `~/.ssh/authorized_keys` on the host is missing or shorter than 100 bytes, which protects you from a lockout, so the placeholder will stop you there.
+Ansible installs these keys for the standard user. The standalone SSH hardening play tries to install the configured keys if `~/.ssh/authorized_keys` is missing or shorter than 100 bytes, and aborts if the file is still missing or too short. This is not a login test: the current [bootstrap profiles](Run-VPS-prepare#bootstrap-with-the-provider-account-then-switch-to-your-key) test the standard-user connection before hardening.
 
 #### Backup remotes (only if you will use `backup_restic_node`)
 
@@ -129,7 +129,7 @@ backup_restic_node_remotes_base:
 3. Set `rclone_password_obscured` to the output of `rclone obscure '<rclone_password>'`.
 4. Add `rclone_password_base64` (no template creates it, but the restic helper scripts need it), set to the output of `printf '%s' '<rclone_password>' | base64 -w0`.
 
-The backup playbooks are covered in [Deploying a node](Deploying-a-node#deploy-in-one-shot).
+The backup playbooks are covered in [Backups and scheduled jobs](Backups-and-scheduled-jobs).
 
 #### Proxy client (only if you will use `proxy_client`)
 
@@ -146,4 +146,5 @@ You should see `localhost` in the groups listed in step 1 and no errors.
 Next:
 
 - For `vpn_caddy` nodes, [add a server](Adding-a-server) **first**, in `analytics_server` and `vpn_server_remnawave`. Nodes take their domains and credentials from the server they relate to.
-- For a host with only the base setup, go to [Adding a node](Adding-a-node) and deselect all optional groups (type a single comma).
+- For a private HTTP origin, go to [Deploying a private node](Deploying-a-private-node).
+- For a host with only the base setup, go to [Adding a node](Adding-a-node), deselect all optional groups (type a single comma) and choose `bootstrap_minimal.yaml`.

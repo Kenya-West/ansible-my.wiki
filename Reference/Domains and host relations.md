@@ -3,7 +3,7 @@
 Two mechanisms connect hosts without the hosts knowing each other at runtime:
 
 - **Host relations** say which server a host belongs to (its panel, analytics server, backup server). They are resolved **on the controller** at deploy time.
-- **The domain model** derives every domain name from the hostname, the location indexes and the base domains of the related panel.
+- **The domain model** derives public node names from the hostname, location indexes and the related panel's domain catalog. Dedicated servers and private origins use literal domain values.
 
 ### Host relations
 
@@ -60,14 +60,28 @@ The roles then read the server's variables through `hostvars[<server>]`. For exa
 | `domains_keys.<service>` | servers | Service domains: `rw`, `sub`, `miniapp`, `bot`, `account`, `prometheus`, `grafana`, `victoriametrics`, `victorialogs`, `pushgateway`, `matrix` (+ `.<base>`) |
 | `domains_keys.remna_node` | `vpn_caddy` nodes | List of `{domain, type}`: the Xray domains of the node |
 | `domains` | every host | Flat list of all the above, used by the DNS playbooks (`group_vars/all/0_defaults/domains.yaml`) |
-| `vpn_server_remnawave_node_base_domains` | panel | `main`: base of the nodes' main domains; `xray`: base of their Xray domains |
-| `domains_node` | `vpn_caddy` nodes | `net_location_index`, `chain_location_index`, optional `remna_node_types` (subset), `remna_node_extra` (extra entries) |
+| `vpn_server_remnawave_node_base_domains` | panel | Catalog of `main` (node service names) and `xray` (node protocol names) bases, each a string or a non-empty list |
+| `domains_node` | `vpn_caddy` nodes | Optional `base_domains` selections, `net_location_index`, `chain_location_index`, `remna_node_types`, and `remna_node_extra` |
 
 Servers have literal `domains_keys` in their `host_vars`. For `vpn_caddy` nodes, `inventory/group_vars/vpn_caddy/domain_generator.yaml` **builds** `domains_keys` from `domains_node` and the related panel's base domains. A node that defines `domains_keys` itself overrides the generator.
 
+A node promoted to a server can add service names in `domains_keys_services` without overriding generated node names. See [Adding a server](Adding-a-server#add-server-roles-to-an-existing-node).
+
+#### Panel domain catalogs
+
+The generator reads the catalog directly from the related panel's `inventory/host_vars/<panel>/0_all/1_domains.yaml`. Exactly `main` and `xray` are expected. For example:
+
+```yaml
+vpn_server_remnawave_node_base_domains:
+  main: [example.com, example.org]
+  xray: [example.net, example.org]
+```
+
+Select a subset per node with `domains_node.base_domains`, such as `main: [example.com, example.org]` and `xray: [example.net]`. When a selection key is omitted, only the first catalog entry for that key is used. The first selected main base supplies `domains_keys.main`; the remainder become `domains_keys.main_extra`. Adding an item to the panel catalog does not automatically publish it on existing nodes. Preserve the first entry if older nodes rely on the implicit default.
+
 #### Region
 
-- `country_code` is the second part of the hostname (`hetzner-de-1` → `de`).
+- `country_code` defaults to the second part of a conventional hostname (`hetzner-de-1` → `de`). Private nodes set it explicitly.
 - `vpn_deployment_region` comes from `group_vars/all/0_defaults/regions.yaml`: the censorship matchers come first (`ru` → `russia`, `cn` → `china`, `ir` → `iran`, `tm` → `turkmenistan`), then continents (`de` → `europe`, `sg` → `asia`, ...), else `unknown`.
 - **Geo:** all continents map to `global`. Censored regions map to themselves.
 
@@ -141,6 +155,8 @@ ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_do
 - Only records with the comment tag `managed-by=ansible` are touched. Records are also tagged `environment=<inventory file name>`.
 - Records are not proxied, TTL 300 (`group_vars/domain_management/dns.yaml`).
 - Add or replace records per host with `dns_records_addition` / `dns_records_override` in `0_all/2_domains.yaml`.
+
+Automatic DNS and the ACME challenge are separate. A public node registered with `dns_managed: false` is omitted from `domain_management`, so the DNS plays do not create its records. Publish its A records yourself, including any aliases and node names it shares with other hosts. When Cloudflare DNS-01 is off, make the public ACME challenge reachable at the origin; verify DNS and inbound ports before deploying Caddy. Never put a [private HTTP origin](Deploying-a-private-node) in `domain_management` just to create internal names; configure LAN DNS or a client/ingress alias instead.
 
 ### Changing node domains
 

@@ -2,23 +2,13 @@
 
 Code name: `general_vps_prepare`
 
-This is the base group. It turns a fresh, minimal VPS into a secure host with Docker and a full CLI/TUI tool set, which every other group builds on. Every server and node is in it: [Adding a node](Adding-a-node) and [Adding a server](Adding-a-server) add it automatically.
+This is the base group for SSH access, OS preparation and Docker. The minimal profile installs required components; the full profile also installs the operator tools below.
 
 To run it, follow [Run VPS prepare](Run-VPS-prepare). This page describes **what** gets installed.
 
 ### Shortcut playbooks
 
-| Playbook | Contents |
-|----------|----------|
-| `playbooks/scenarios/0_start_step1.yaml` | Users, SSH keys, SSH ports, SSH hardening, Fail2Ban |
-| `playbooks/scenarios/0_start_step2.yaml` | APT mirrors, system update, reboot |
-| `playbooks/scenarios/0_start_step3.yaml` | Packages, binaries, Docker, shell and tool configuration |
-| `playbooks/profile/bootstrap.yaml` | Steps 1–3 in one run, plus `backup_show_keys` |
-| `playbooks/profile/bootstrap_minimal.yaml` | Same, without PowerShell modules and profile |
-| `playbooks/scenarios/0_start.yaml` | Update plus base setup in one run, without mirrors or reboot. Binaries are installed on each host instead of synced from the controller (for hosts already bootstrapped) |
-| `playbooks/scenarios/0_start_local.yaml` | Keys, SSH, update and base setup for a local machine |
-| `playbooks/profile/local.yaml` | Base packages and configuration only, for a local machine |
-| `playbooks/scenarios/install_mirrors_on_node.yaml` | APT, Python and Docker mirrors only |
+Use `playbooks/profile/bootstrap_minimal.yaml` for just the base host, `bootstrap_full.yaml` to include the operator toolset, or `bootstrap_essentials.yaml` to add the extra tools after minimal bootstrap. `all_minimal.yaml` and `all_full.yaml` combine the corresponding base and public-node playbooks. For a local workstation, review `profile/local.yaml` before explicitly targeting it. The older `scenarios/0_start*.yaml` are not the recommended bootstrap path.
 
 ### What it does
 
@@ -40,18 +30,11 @@ To run it, follow [Run VPS prepare](Run-VPS-prepare). This page describes **what
 
 #### 3. apt and snap packages
 
-From `inventory/group_vars/general_vps_prepare/packages.yaml`:
-
-- **Base:** bash, curl, wget, unzip, ncdu, tree, gpg, gettext-base, snapd, locales, logrotate, rsync, openssh-server, bc, lsof, net-tools, acl, conntrack, parallel, nftables, ufw
-- **Extra:** moreutils, neofetch, bat, fd-find, httpie, cron, hstr, duf, jq, whois, ripgrep, micro, sqlite3, nala, doas
-- **For Ansible modules:** python3-debian, python3-docker, python3-passlib, python3-bcrypt
-- **TermSCP build deps:** libdbus-1-dev, pkg-config, libsmbclient
-- **Removed from apt:** fzf and btop, which come from eget and snap instead
-- **snap:** btop, procs, trippy, dust; `astral-uv` (classic)
+The current lists in `inventory/group_vars/general_vps_prepare/packages.yaml` are authoritative. Minimal uses `packages_list_required`; full merges required and essentials. Use `packages_extrepo.yaml` and `packages_ppa.yaml` in the same directory for repository-backed packages. Their plays run `install_packages_extrepo` and `install_packages_ppa`; `kwtoolset/filter_repo_entries` validates entries and applies optional distribution/version bounds (all conditions on one entry must match). Use separate entries for alternative sources. Put operationally required packages in `_required`, and operator tools in `_essentials`. Review removal entries before applying; quote version bounds such as `'26.04'`.
 
 #### 4. Binary tools (eget)
 
-The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/usr/local/bin`, and `packages_binary_list` (`packages_binary.yaml`) is installed from GitHub releases:
+The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/usr/local/bin`, and installs `packages_binary_list_required` in minimal, and the combined `packages_binary_list` in full. See `packages_binary.yaml` for current selections. Examples from the combined list:
 
 | Category | Tools |
 |----------|-------|
@@ -83,6 +66,7 @@ The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/u
 - `base/bash_default.yaml` and `base/bash.yaml`: a default `.bashrc` plus the project profile.
 - `base/powershell_profile.yaml`: the PowerShell profile.
 - `base/editor.yaml`: `micro` as the default editor. `base/micro.yaml`, `base/doas.yaml`, `base/broot.yaml` and `base/btop.yaml` deploy their configs.
+- `base/mise.yaml` runs `configure_mise`, which deploys global file tasks for `standard_user` in the full/essentials/local profiles. The package itself is selected via extrepo on Ubuntu 24.04 and the PPA list on newer matching versions. The role warns if mise is missing. Remote tasks download and execute scripts under the user account; configure only trusted URLs (prefer pinned revisions), and keep your own task names outside the role's pruned namespace. See [configure_mise](https://github.com/Kenya-West/ansible-my/tree/master/roles/configure_mise).
 - `base/hostname.yaml`: sets the system hostname to the inventory name, or to `general_vps_prepare_hostname` if set.
 
 #### 8. System
@@ -90,7 +74,8 @@ The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/u
 - `base/journals.yaml`: persistent journald, 512 MB max, 2 files, per-user journals (`linux-system-roles.journald`).
 - `base/locale.yaml`: `en_US.UTF-8`.
 - `base/logs.yaml`: logrotate for `/home/<user>/logs/*/*.log` (daily, 7 kept, 10 MB, compressed).
-- `base/clear_cache.yaml`: cleans the package caches.
+- `base/docker_prune_timer.yaml`: configures scheduled pruning. Volumes are excluded by default.
+- `base/clear_cache.yaml`: clears package caches and **truncates files under `/var/log`**. Preserve required logs before running full or essentials on an existing host.
 
 #### Optional, not in the steps
 
