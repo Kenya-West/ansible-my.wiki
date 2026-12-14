@@ -60,7 +60,7 @@ See [Run VPS prepare](Run-VPS-prepare) for profile selection and the SSH handoff
 
 ### `base/` (`general_vps_prepare`)
 
-`packages`, `eget`, `packages_binary_manual`, `packages_binary_concurrent`, `packages_eget_inherelab`, `debget`, `packages_deb`, `packages_python_concurrent`, `docker` (R: restarts Docker), `docker_mirrors`, `deb_mirrors`, `python_mirrors`, `ohmyposh`, `bash_default`, `bash`, `powershell_modules`, `powershell_profile`, `editor`, `doas`, `micro`, `broot`, `btop`, `hostname`, `journals`, `locale`, `logs`, `dns` (dnscrypt-proxy), and `clear_cache` (cleans package caches and **truncates every file under `/var/log`**).
+`packages`, `eget`, `packages_eget_inherelab`, `debget`, `packages_deb`, `packages_python_concurrent`, `docker` (R: restarts Docker), `docker_mirrors`, `deb_mirrors`, `python_mirrors`, `ohmyposh`, `bash_default`, `bash`, `powershell_modules`, `powershell_profile`, `editor`, `doas`, `micro`, `broot`, `btop`, `hostname`, `journals`, `locale`, `logs`, `dns` (dnscrypt-proxy), and `clear_cache` (cleans package caches and **truncates every file under `/var/log`**).
 
 Other base components: `packages_extrepo.yaml`, `packages_ppa.yaml`, `mise.yaml`, `gai_prefer_ipv4.yaml` and `docker_prune_timer.yaml`. See [General VPS Prepare](Group-description-General-VPS-Prepare).
 

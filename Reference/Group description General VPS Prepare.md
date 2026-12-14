@@ -80,7 +80,6 @@ The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/u
 #### Optional, not in the steps
 
 - `base/dns.yaml`: dnscrypt-proxy as the local resolver (see [Run VPS prepare](Run-VPS-prepare#optional-encrypted-dns)).
-- `base/packages_binary_manual.yaml`: installs the binary list directly on each host instead of syncing it from the controller.
 
 ### Files and variables
 
