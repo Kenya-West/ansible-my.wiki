@@ -38,13 +38,13 @@ The [inherelab/eget](https://github.com/inherelab/eget) fork is installed to `/u
 
 | Category | Tools |
 |----------|-------|
-| Files and disk | eza, erdtree (`erd`), otree, broot, dua-cli, gomi, mcdu, cull |
+| Files and disk | eza, otree, broot, dua-cli, gomi, mcdu, cull |
 | Git and Docker | fzf, lazydocker, lazygit, gitui, dcv, dtop |
-| Data | yq, jl, jless, jnv, gron, xan |
+| Data | yq, jl, jnv, gron, xan |
 | Network | xh, gping, doggo, pping, snitch, dnscrypt-proxy |
 | Logs and text | lnav, lazyjournal, tailspin (`tspin`), riff, loggo, gonzo |
 | Backup and transfer | termscp, rclone, autorestic |
-| System | killport, systemctl-tui, systemd-manager-tui, isd, aptui, tufw, wait4x, zoxide, vet |
+| System | killport, systemctl-tui, systemd-manager-tui, isd, aptui, tufw, wait4x, zoxide |
 | Firewall and VPN helpers | ufw-docker, ufw-docker-automated (fork), xray-torrent-blocker (`tblocker`) |
 
 `maintenance/copy_binaries_to_hosts.yaml` downloads the set once and syncs it to the hosts. That avoids hitting the GitHub rate limit from each host and helps hosts that can't reach GitHub reliably. Set `github_api_token_eget` to raise the limit.
