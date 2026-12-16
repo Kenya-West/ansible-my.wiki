@@ -1,6 +1,6 @@
 ## Playbooks
 
-Every playbook lives in `playbooks/`, grouped by purpose. Run them from the repository root with `-i inventory/production.yml` (and `NETBOX_TOKEN` exported) and, for anything that touches hosts, `--limit=<host>`.
+Every playbook lives in `playbooks/`, grouped by purpose. Run them from the repository root with `-i inventory/production.yml` and, for anything that touches hosts, `--limit=<host>`.
 
 Marks: **(D)** is destructive, **(R)** reboots or restarts critical services, and *ctl* means the playbook runs on the controller only.
 

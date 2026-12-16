@@ -86,6 +86,6 @@ If you prefer another key (for example `ed25519`), change `private_key_file` in 
 | `roles_path` | `~/.ansible/roles:roles` | Galaxy roles plus the project roles. |
 | `action_plugins` | `action_plugins` | Includes `template_tree`, used to template whole asset directories. |
 
-`ansible.cfg` sets **no default inventory**. Pass `-i inventory/production.yml` to every command, with `NETBOX_TOKEN` exported. See [Inventory sources](Inventory-and-groups#inventory-sources); a static INI file works too.
+`ansible.cfg` sets **no default inventory**. Pass `-i inventory/production.yml` to every command. See [Inventory sources](Inventory-and-groups#inventory-sources); a static INI file works too.
 
 Next: [Initial configuration](Initial-configuration).

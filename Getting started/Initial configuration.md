@@ -37,16 +37,15 @@ inventory/
 
 ### Step 1: Inventory and standard user
 
-The hosts and their groups live in [NetBox](https://netboxlabs.com/). You need a NetBox 4.5+ instance and an API token **with write access**: the setup playbooks create the NetBox records. Export the token first; it is never written to a file:
+The hosts and their groups live in [NetBox](https://netboxlabs.com/). You need a NetBox 4.5+ instance and an API token **with write access**: the setup playbooks create the NetBox records.
 
 ```bash
-export NETBOX_TOKEN=nbt_xxxxxxxx.yyyyyyyy
 ansible-playbook -i inventory/production.yml playbooks/ansible/initial_configure_step1.yaml
 ```
 
 It runs even if `inventory/production.yml` does not exist yet: Ansible warns that it cannot parse the inventory, and the playbook creates the file. The playbook:
 
-1. Asks for the **NetBox URL** if `inventory/production.yml` is missing, and writes the file. The file name is the environment: this inventory reads the virtual machines tagged `env:production`.
+1. Asks for the **NetBox URL** if `inventory/production.yml` is missing, and writes the file. The file name is the environment: this inventory reads the virtual machines tagged `env:production`. If `netbox_token` is not set yet, it also asks for the **NetBox API token** (hidden) and writes it to `inventory/group_vars/all/z_common_hosts_secrets/0_all/1_inventory.yaml`, where the inventory reads it.
 2. Adds `localhost` to NetBox (cluster `Local`, `ansible_connection: local` and `ansible_become: false` in its config context) with `group:` tags for `general_vps_prepare`, `vpn_node`, `analytics_node`, `analytics_server`, `proxy_client`, `backup_restic_server` and `backup_restic_node`. Missing tags, roles, clusters and sites are created. The later setup playbooks need this, because they read those groups' variables on the controller.
 3. Asks for the **standard username**. Ansible creates this user on every host, gives it passwordless `sudo` and connects as it. The playbook writes the name into `inventory/group_vars/general_vps_prepare/users.yaml`, keeping a backup of the old file.
 4. Writes `inventory/group_vars/all/z_common_hosts_secrets/1_general_vps_prepare/user.yaml` with `standard_user` and a generated `root_password`, and `0_all/0_connection.yaml`, which uses that password as `ansible_become_pass`.

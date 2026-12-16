@@ -8,21 +8,25 @@ An inventory file holds one **environment**, named after the file: `inventory/pr
 
 | | NetBox (default) | Static INI file |
 |---|---|---|
-| File | `inventory/<env>.yml`, a `netbox.netbox.nb_inventory` config | `inventory/<env>.ini`, written by hand |
+| File | `inventory/<env>.yml`, a config of the project's `netbox_vars` plugin (`netbox.netbox.nb_inventory` + group_vars) | `inventory/<env>.ini`, written by hand |
 | Hosts and groups live in | NetBox virtual machines and their tags | the file's sections |
 | Setup wizards ([Initial configuration](Initial-configuration), [Adding a node](Adding-a-node), [Adding a server](Adding-a-server)) | create the NetBox records | **not supported**; they need NetBox |
-| Needs | NetBox 4.5+, `NETBOX_TOKEN`, `pynetbox` 7.6+ on the controller | nothing |
+| Needs | NetBox 4.5+, an API token in `netbox_token`, `pynetbox` 7.6+ on the controller | nothing |
 
 #### NetBox inventory
 
-Step 1 of [Initial configuration](Initial-configuration) writes `inventory/production.yml` and asks for the NetBox URL only. The API token is read from the environment on every run and is never written to a file:
+Step 1 of [Initial configuration](Initial-configuration) asks for the NetBox URL and API token. It writes `inventory/production.yml` and keeps the token with the other secrets:
+
+```yaml
+# inventory/group_vars/all/z_common_hosts_secrets/0_all/1_inventory.yaml (git-ignored)
+netbox_token: nbt_xxxxxxxx.yyyyyyyy     # read access is enough for playbooks; the wizards need write access
+```
 
 ```bash
-export NETBOX_TOKEN=nbt_xxxxxxxx.yyyyyyyy     # read access is enough for playbooks; the wizards need write access
 ansible-inventory -i inventory/production.yml --graph
 ```
 
-Inventory plugins load before `group_vars`, so the token **cannot** be an inventory variable such as `{{ netbox_token }}`. Export it in your shell profile or a git-ignored `.env` file instead.
+Ansible parses an inventory **before** it loads `group_vars`, so the stock `netbox.netbox.nb_inventory` plugin would see `{{ netbox_token }}` as empty: NetBox answers *Permission denied* on `/api/status/`, and the plugin fails with `'netbox-version'`. The inventory files therefore use `plugin: netbox_vars` (`inventory_plugins/netbox_vars.py`, registered in `ansible.cfg`). It is the same plugin, but it first loads `group_vars/all/` next to the inventory file. The option `vars_files` changes which files are loaded, and `-e netbox_token=...` still wins.
 
 Every run reads NetBox once, which takes a few seconds. Only virtual machines with status **Active** are read. Tags set the rest:
 
