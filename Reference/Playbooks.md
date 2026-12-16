@@ -1,6 +1,6 @@
 ## Playbooks
 
-Every playbook lives in `playbooks/`, grouped by purpose. Run them from the repository root with `-i inventory/production.ini` and, for anything that touches hosts, `--limit=<host>`.
+Every playbook lives in `playbooks/`, grouped by purpose. Run them from the repository root with `-i inventory/production.yml` (and `NETBOX_TOKEN` exported) and, for anything that touches hosts, `--limit=<host>`.
 
 Marks: **(D)** is destructive, **(R)** reboots or restarts critical services, and *ctl* means the playbook runs on the controller only.
 
@@ -31,7 +31,7 @@ See [Run VPS prepare](Run-VPS-prepare) for profile selection and the SSH handoff
 
 | Playbook | Purpose |
 |----------|---------|
-| `ansible/initial_configure_step1.yaml` | Inventory file, `localhost` in sections, standard user |
+| `ansible/initial_configure_step1.yaml` | NetBox inventory file, `localhost` in NetBox, standard user |
 | `ansible/initial_configure_step2.yaml` | Shared node secrets (rotates all of them on re-run) |
 | `ansible/initial_configure_group.yaml` | Secrets of one group, keeping existing values |
 | `ansible/server/add_server_initial.yaml` | Register a server or add server groups to an existing host |

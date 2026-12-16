@@ -43,7 +43,7 @@ Secrets never go into tracked files. Pick the place by who needs them:
 `.j2` files are rendered and other files are copied as they are, so Jinja meant for the inventory survives in plain `.yaml` files. Existing users write the new group's secrets without rotating anything else:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/initial_configure_group.yaml
+ansible-playbook -i inventory/production.yml playbooks/ansible/initial_configure_group.yaml
 ```
 
 Per-host files written when a node or server is added go in `roles/setup/node/templates/host/mygroup/` or `roles/setup/server/templates/host/mygroup/`.

@@ -196,7 +196,7 @@ services cannot be adopted as domains.
 
 ```bash
 # Domain-only preview/apply, independent of incomplete VPS billing entries.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/observability/server/infra_billing_domains.yaml --limit play2go-nl-3 --check
 # After reviewing, remove --check to apply.
 ```
@@ -322,19 +322,19 @@ From the repository root, after supplying the token/vault configuration:
 
 ```sh
 # Read-only console report: project UUIDs and grouped services, no credentials.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/observability/server/infra_billing_show.yaml --limit play2go-nl-3
 
 # Read only; returns private infra_billing_gathered on the server's host facts.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/observability/server/infra_billing_read.yaml --limit play2go-nl-3
 
 # Preview: never sends POST/PATCH.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/observability/server/infra_billing_sync.yaml --limit play2go-nl-3 --check
 
 # Only after reviewing the configuration and preview:
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/observability/server/infra_billing_sync.yaml --limit play2go-nl-3
 ```
 
@@ -348,7 +348,7 @@ Use `playbooks/observability/server/infra_billing_pull.yaml --limit=<billing-ser
 ## Add or adopt one host in infra-billing
 
 ```bash
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/ansible/infrastructure/add_host_to_billing.yaml \
   -e setup_infra_billing_host=vendor-de-1 --check
 ```
@@ -423,11 +423,11 @@ systems. The one-off migration script is retired.
 
 ```bash
 # Preview: API reads run, but no file, directory or backup is created.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/ansible/infrastructure/regenerate_providers.yaml --check
 
 # Write: an existing changed file is backed up before atomic replacement.
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/ansible/infrastructure/regenerate_providers.yaml
 ```
 
@@ -435,7 +435,7 @@ Do not limit this play to a remote source host: its execution host is
 `localhost`. To select sources, pass:
 
 ```bash
-ansible-playbook -i inventory/production.ini \
+ansible-playbook -i inventory/production.yml \
   playbooks/ansible/infrastructure/regenerate_providers.yaml --check \
   -e '{"setup_infra_providers_server": "billing-nl-1", "setup_infra_providers_hosts": ["billing-nl-1", "panel-nl-1"]}'
 ```

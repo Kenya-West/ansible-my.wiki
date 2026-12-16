@@ -26,15 +26,15 @@ Jobs whose placeholders you leave unfilled fail to scrape. Everything else still
 If this server is not also the panel server, start with DNS and Caddy:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml   --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/reverse_proxy/caddy.yaml   --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/dns/set_record_host.yaml   --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/reverse_proxy/caddy.yaml   --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/networking/ufw_docker.yaml --limit=hetzner-nl-1
 ```
 
 Then deploy the stack:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/scenarios/install_analytics_on_server.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/scenarios/install_analytics_on_server.yaml --limit=hetzner-nl-1
 ```
 
 It imports `playbooks/observability/server/*.yaml` in this order:
@@ -63,7 +63,7 @@ Credentials for each URL are listed on [Paths](Paths#analytics_server).
 **After adding or removing nodes**, refresh the targets without a full redeploy:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/observability/server/prometheus.yaml --limit=hetzner-nl-1 --tags update_targets
+ansible-playbook -i inventory/production.yml playbooks/observability/server/prometheus.yaml --limit=hetzner-nl-1 --tags update_targets
 ```
 
 ### Grafana

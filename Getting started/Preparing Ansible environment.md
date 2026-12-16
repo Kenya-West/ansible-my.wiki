@@ -58,7 +58,13 @@ Run every later command from the repository root, because `ansible.cfg` there se
 ansible-galaxy install -r roles/requirements.yaml
 ```
 
-This installs the external roles (`geerlingguy.docker`, `linux-system-roles.journald`, `oefenweb.fail2ban`, `0x0I.systemd`, `ansible-prompting-engine`) and collections (`community.general`, `ansible.posix`, `prometheus.prometheus`, `devsec.hardening`, `remnawave-ansible-collection`). Run it again with `--force` after pulling upstream changes.
+The inventory lives in NetBox and is read by the `netbox.netbox` collection. Its modules need `pynetbox` 7.6 or newer for the Python that Ansible runs on; older versions cannot use NetBox v2 tokens (`nbt_...`):
+
+```bash
+pip install --user 'pynetbox>=7.6'      # add --break-system-packages on Debian/Ubuntu's system Python
+```
+
+This installs the external roles (`geerlingguy.docker`, `linux-system-roles.journald`, `oefenweb.fail2ban`, `0x0I.systemd`, `ansible-prompting-engine`) and collections (`community.general`, `ansible.posix`, `prometheus.prometheus`, `devsec.hardening`, `remnawave-ansible-collection`, `netbox.netbox`). Run it again with `--force` after pulling upstream changes.
 
 ### 5. SSH key
 
@@ -80,6 +86,6 @@ If you prefer another key (for example `ed25519`), change `private_key_file` in 
 | `roles_path` | `~/.ansible/roles:roles` | Galaxy roles plus the project roles. |
 | `action_plugins` | `action_plugins` | Includes `template_tree`, used to template whole asset directories. |
 
-`ansible.cfg` sets **no default inventory**. Pass `-i inventory/production.ini` to every command.
+`ansible.cfg` sets **no default inventory**. Pass `-i inventory/production.yml` to every command, with `NETBOX_TOKEN` exported. See [Inventory sources](Inventory-and-groups#inventory-sources); a static INI file works too.
 
 Next: [Initial configuration](Initial-configuration).

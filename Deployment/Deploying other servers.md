@@ -9,7 +9,7 @@ A [restic REST server](https://github.com/restic/rest-server) to back up to, as 
 Replace `hetzner-nl-1` in the examples with the inventory hostname of the server you are deploying.
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/backup/server/restic.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/backup/server/restic.yaml --limit=hetzner-nl-1
 ```
 
 - Users come from `restic_server_users` in `host_vars/<server>/backup_restic_server/backup_restic_server.yaml` (user `vps` with a generated password). `data/.htpasswd` is rebuilt on every run.
@@ -22,10 +22,10 @@ ansible-playbook -i inventory/production.ini playbooks/backup/server/restic.yaml
 Follow [Public Caddy on a new server](Adding-a-server#public-caddy-on-a-new-server) for a dedicated Matrix host. If DNS, Caddy and the firewall are already configured on the host, skip those plays.
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/reverse_proxy/caddy.yaml --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yaml --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/messaging/server/matrix_synapse.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/dns/set_record_host.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/reverse_proxy/caddy.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/networking/ufw_docker.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/messaging/server/matrix_synapse.yaml --limit=hetzner-nl-1
 ```
 
 - Deploys Synapse and PostgreSQL 14. Synapse is served at `https://matrix.<base>/_matrix/*`, and `/.well-known/matrix/*` on `matrix_server_root_domain`.

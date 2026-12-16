@@ -15,7 +15,7 @@ A **public node** is a host with a public IPv4 address, managed independently of
 ### Run it
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/node/add_host_initial.yaml
+ansible-playbook -i inventory/production.yml playbooks/ansible/node/add_host_initial.yaml
 ```
 
 The questions:
@@ -34,7 +34,7 @@ The questions:
 You can also answer everything up front:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/node/add_host_initial.yaml \
+ansible-playbook -i inventory/production.yml playbooks/ansible/node/add_host_initial.yaml \
   -e prompting_engine_interactive=false \
   -e '{"setup_node_prompt_answers": {"provider": "hetzner", "country_code": "de", "index": 1,
        "ip_address": "203.0.113.10", "groups": ["vpn_caddy", "analytics_node", "backup_restic_node"],
@@ -44,7 +44,7 @@ ansible-playbook -i inventory/production.ini playbooks/ansible/node/add_host_ini
 
 ### What it writes
 
-- `<hostname> ansible_host=<ip>` in the section of every joined group in `inventory/production.ini`. The file is backed up once.
+- A NetBox virtual machine in the environments of the inventory you ran with: the provider's cluster and site, `eth0` with `<ip>/32` as primary IPv4, and the tags `env:<env>`, `group:<group>` for every joined group, `provider:`, `country:`, `region:` and `type:vps`. See [Inventory sources](Inventory-and-groups#netbox-inventory).
 - `inventory/host_vars/<hostname>/`:
 
 ```
@@ -76,10 +76,10 @@ does not write records to a billing API.
 ### Check the result
 
 ```bash
-ansible-inventory -i inventory/production.ini --graph
+ansible-inventory -i inventory/production.yml --graph
 
 # Domains it will use
-ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
 ```
 
 Other helpers:

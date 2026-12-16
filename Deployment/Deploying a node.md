@@ -12,7 +12,7 @@ This page covers **public IPv4 nodes**. For a LAN host or private HTTP origin, s
 Review the names first:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
 ```
 
 ### Choose the deployment path
@@ -24,10 +24,10 @@ ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_do
 ```bash
 # Preferred: DNS, node_exporter, PushGateway support, Caddy, Remnawave node,
 # zapret play, certificate copy, cover and MicroWARP, then UFW-Docker.
-ansible-playbook -i inventory/production.ini playbooks/profile/node_minimal.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/profile/node_minimal.yaml --limit=hetzner-de-1
 
 # Adds the remaining exporters and Vector, FRP, wg-easy and the backup stack.
-ansible-playbook -i inventory/production.ini playbooks/profile/node_full.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/profile/node_full.yaml --limit=hetzner-de-1
 ```
 
 **Add one capability later:** run `scenarios/install_analytics_on_node.yaml` for the complete exporter and log-shipping stack or `scenarios/install_backup_on_node.yaml` for backups. Use `profile/node_essentials.yaml` for both plus FRP and WireGuard, after minimal deployment. If you need just one role, use its [component playbook](Playbooks). Review exposed ports after changing services. `scenarios/install_vpn_caddy.yaml` remains a VPN component bundle, not a substitute for bootstrap or DNS.

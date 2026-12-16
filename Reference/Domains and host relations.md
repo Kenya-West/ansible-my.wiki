@@ -137,7 +137,7 @@ A node in Russia (`acme-ru-3`) gets `net-russia-N`, `chain-russia-N`, `net-russi
 Print the result for any host:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/ansible/node/list_host_domains.yaml --limit=hetzner-de-1
 ```
 
 ### DNS records

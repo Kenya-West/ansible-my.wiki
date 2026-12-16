@@ -9,7 +9,7 @@ Use this runbook for new backup nodes, existing cron-based deployments, and rest
 3. Run `all_full.yaml` for a fresh public host, `node_full.yaml` after bootstrap, or just the backup bundle below on an already prepared host. Private nodes can run it via `node_private.yaml`. The bundle's order is rclone, PostgreSQL, MongoDB, then Autorestic.
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/scenarios/install_backup_on_node.yaml --limit=hetzner-de-1
+ansible-playbook -i inventory/production.yml playbooks/scenarios/install_backup_on_node.yaml --limit=hetzner-de-1
 ```
 
 If remote storage is the project's [Restic REST server](Deploying-other-servers), bring it up and test access before turning on client backups. Do not share a repository password in logs or tickets. `scenarios/backup_show_keys.yaml` is specifically for displaying keys to an authorized operator.

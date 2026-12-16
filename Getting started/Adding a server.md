@@ -31,7 +31,7 @@ One machine can be in several server groups. **`analytics_server` + `vpn_server_
 ### Run it
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/server/add_server_initial.yaml
+ansible-playbook -i inventory/production.yml playbooks/ansible/server/add_server_initial.yaml
 ```
 
 For a new server, choose **Make a new server** at the first prompt. The remaining questions:
@@ -48,7 +48,7 @@ For a new server, choose **Make a new server** at the first prompt. The remainin
 
 ### What it writes
 
-- The hostname with `ansible_host=<ip>` in the sections of each chosen group in `inventory/production.ini`. The file is backed up once.
+- A NetBox virtual machine with a `group:<group>` tag for each chosen group, built like a node's (see [Inventory sources](Inventory-and-groups#netbox-inventory)). An existing host keeps its tags and gets the new ones.
 - `inventory/host_vars/<hostname>/`:
 
 ```
@@ -85,7 +85,7 @@ At the end the playbook lists files with `<placeholders>`. Fill values needed by
 
 Public server apps need the external `caddy` Docker network and a Caddy listener. The server wizard does not add `vpn_caddy` automatically. For a **dedicated public** panel, analytics or Matrix server:
 
-1. Add the hostname to the `[vpn_caddy]` section of `inventory/production.ini`:
+1. Add the `group:vpn_caddy` tag to the server's virtual machine in NetBox (with a [static inventory](Inventory-and-groups#static-inventory), add it to the `[vpn_caddy]` section):
 
    ```ini
    [vpn_caddy]

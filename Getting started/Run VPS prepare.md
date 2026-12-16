@@ -32,7 +32,7 @@ The old `profile/bootstrap.yaml` name was replaced by `bootstrap_full.yaml`. The
 Replace `hetzner-de-1` and `root` as appropriate. Use the provider password only if required:
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/profile/all_minimal.yaml \
+ansible-playbook -i inventory/production.yml playbooks/profile/all_minimal.yaml \
   --limit=hetzner-de-1 -e bootstrap_user=root --ask-pass
 ```
 

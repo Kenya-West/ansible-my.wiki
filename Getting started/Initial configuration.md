@@ -1,6 +1,6 @@
 ## Initial configuration
 
-This page configures **the project itself** on the controller: the inventory file, the user created on every host, and the secrets the nodes share. Ansible does all of it through interactive playbooks that run against `localhost`, so you don't have to write hundreds of variables by hand.
+This page configures **the project itself** on the controller: the NetBox inventory file, the user created on every host, and the secrets the nodes share. Ansible does all of it through interactive playbooks that run against `localhost`, so you don't have to write hundreds of variables by hand.
 
 > [!NOTE]
 > Previous step: [Preparing Ansible environment](Preparing-Ansible-environment). Next step: [Adding a server](Adding-a-server) or [Adding a node](Adding-a-node).
@@ -24,7 +24,7 @@ All generated files land in the `inventory/` directory, which git ignores except
 
 ```
 inventory/
-├── production.ini                         # your hosts and their groups (git-ignored)
+├── production.yml                         # reads your hosts and their groups from NetBox (git-ignored)
 ├── group_vars/
 │   ├── all/0_defaults/                    # tracked defaults (domains, regions, protocols, ...)
 │   ├── all/z_common_hosts_secrets/        # secrets shared by all nodes (git-ignored)
@@ -33,20 +33,23 @@ inventory/
 ```
 
 > [!IMPORTANT]
-> `inventory/production.ini`, `group_vars/all/z_common_hosts_secrets/` and `host_vars/<hostname>/` hold every credential of your infrastructure. They are git-ignored, so `git pull` never touches them, but they are also **not backed up by git**. Back them up yourself, for example in an encrypted archive or a private repository.
+> NetBox, `group_vars/all/z_common_hosts_secrets/` and `host_vars/<hostname>/` hold every credential of your infrastructure. They are git-ignored, so `git pull` never touches them, but they are also **not backed up by git**. Back them up yourself, for example in an encrypted archive or a private repository.
 
 ### Step 1: Inventory and standard user
 
+The hosts and their groups live in [NetBox](https://netboxlabs.com/). You need a NetBox 4.5+ instance and an API token **with write access**: the setup playbooks create the NetBox records. Export the token first; it is never written to a file:
+
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/initial_configure_step1.yaml
+export NETBOX_TOKEN=nbt_xxxxxxxx.yyyyyyyy
+ansible-playbook -i inventory/production.yml playbooks/ansible/initial_configure_step1.yaml
 ```
 
-It runs even if `inventory/production.ini` does not exist yet: Ansible warns that it cannot parse the inventory, and the playbook creates the file. The playbook:
+It runs even if `inventory/production.yml` does not exist yet: Ansible warns that it cannot parse the inventory, and the playbook creates the file. The playbook:
 
-1. Creates `inventory/production.ini` from a template if it is missing.
-2. Adds `localhost ansible_connection=local ansible_become=false` to the sections `general_vps_prepare`, `vpn_caddy`, `analytics_node`, `analytics_server`, `proxy_client`, `backup_restic_server` and `backup_restic_node`. The later setup playbooks need this, because they read those groups' variables on the controller.
+1. Asks for the **NetBox URL** if `inventory/production.yml` is missing, and writes the file. The file name is the environment: this inventory reads the virtual machines tagged `env:production`.
+2. Adds `localhost` to NetBox (cluster `Local`, `ansible_connection: local` and `ansible_become: false` in its config context) with `group:` tags for `general_vps_prepare`, `vpn_node`, `analytics_node`, `analytics_server`, `proxy_client`, `backup_restic_server` and `backup_restic_node`. Missing tags, roles, clusters and sites are created. The later setup playbooks need this, because they read those groups' variables on the controller.
 3. Asks for the **standard username**. Ansible creates this user on every host, gives it passwordless `sudo` and connects as it. The playbook writes the name into `inventory/group_vars/general_vps_prepare/users.yaml`, keeping a backup of the old file.
-4. Writes `inventory/group_vars/all/z_common_hosts_secrets/1_general_vps_prepare/user.yaml` with `standard_user` and a generated `root_password`. The inventory uses that password as `ansible_become_pass`.
+4. Writes `inventory/group_vars/all/z_common_hosts_secrets/1_general_vps_prepare/user.yaml` with `standard_user` and a generated `root_password`, and `0_all/0_connection.yaml`, which uses that password as `ansible_become_pass`.
 
 > [!WARNING]
 > Because of step 2, `localhost` is a member of almost every group. **Always run deployment playbooks with `--limit=<hostname>`.** Without it, a playbook also runs against your controller.
@@ -54,7 +57,7 @@ It runs even if `inventory/production.ini` does not exist yet: Ansible warns tha
 ### Step 2: Shared secrets
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/ansible/initial_configure_step2.yaml
+ansible-playbook -i inventory/production.yml playbooks/ansible/initial_configure_step2.yaml
 ```
 
 It asks for:
@@ -138,10 +141,10 @@ Set `proxy_client_frpc_client_auth_token` in `proxy_client/proxy_client.yaml`.
 ### Check
 
 ```bash
-ansible-inventory -i inventory/production.ini --graph
+ansible-inventory -i inventory/production.yml --graph
 ```
 
-You should see `localhost` in the groups listed in step 1 and no errors.
+You should see `localhost` in the groups listed in step 1 and no errors. See [Inventory sources](Inventory-and-groups#inventory-sources) for the NetBox tags.
 
 Next:
 

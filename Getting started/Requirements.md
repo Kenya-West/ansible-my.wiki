@@ -47,6 +47,7 @@ Collect these before you start [Initial configuration](Initial-configuration). E
 | Item | Needed for | Notes |
 |------|------------|-------|
 | SSH key pair | Everything | `ansible.cfg` uses `~/.ssh/id_rsa` by default. Every public key you list goes to every host. |
+| NetBox instance and API token | Everything (the inventory) | NetBox 4.5+ (self-hosted or NetBox Cloud) holds the hosts and their groups. Create a v2 token (`nbt_...`) with write access for the setup wizards; read access is enough to run playbooks. See [Inventory sources](Inventory-and-groups#inventory-sources). |
 | Username for the hosts | Everything | Lowercase Linux username, for example `alice`. Ansible creates it on each host with passwordless `sudo` and connects as it. |
 | E-mail address | Everything | Used for domain contacts and for Let's Encrypt (ACME). |
 | GitHub API token | **Required** | A token without any scopes, from [github.com/settings/tokens](https://github.com/settings/tokens). [VPS bootstrap](Run-VPS-prepare) downloads the binary tools on the controller through `eget` and **fails if the token is empty**. The token also raises the GitHub API rate limit from 60 to 5000 requests per hour. |

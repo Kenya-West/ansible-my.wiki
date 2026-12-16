@@ -23,7 +23,7 @@ Check the placeholders printed by [Adding a server](Adding-a-server). `configure
 ### Step 1: DNS
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/dns/set_record_host.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/dns/set_record_host.yaml --limit=hetzner-nl-1
 ```
 
 This creates A records for the server's main and service domains. If DNS is managed outside the project, create the records with your DNS provider instead. For a dedicated server, check the [public Caddy setup](Adding-a-server#public-caddy-on-a-new-server).
@@ -31,9 +31,9 @@ This creates A records for the server's main and service domains. If DNS is mana
 ### Step 2: Caddy and the panel
 
 ```bash
-ansible-playbook -i inventory/production.ini playbooks/reverse_proxy/caddy.yaml      --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/networking/ufw_docker.yaml    --limit=hetzner-nl-1
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remna.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/reverse_proxy/caddy.yaml      --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/networking/ufw_docker.yaml    --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/anti_censorship/server/remna.yaml --limit=hetzner-nl-1
 ```
 
 `remna.yaml` deploys the backend, PostgreSQL, Valkey and the authentication portal behind the host's Caddy. It fills missing install-time secrets before rendering the stack. After startup it registers or verifies the panel superadmin, obtains missing per-consumer panel API tokens and the node `SECRET_KEY`, and configures the portal credentials and MFA. Existing values are not blindly rotated. The [credentials role](https://github.com/Kenya-West/ansible-my/tree/master/roles/configure_remnawave_panel_credentials) documents `--tags credentials`, recovery, and write-back (including `remna_credentials.yaml` for variables without a defining file).
@@ -55,13 +55,13 @@ Review the internal squads (the standard setup expects `Default-Squad`) and fini
 
 ```bash
 # Preview panel changes without writing inventory
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1 --check
+ansible-playbook -i inventory/production.yml playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1 --check
 
 # Apply
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1
+ansible-playbook -i inventory/production.yml playbooks/anti_censorship/server/remnawave_generate_all.yaml --limit=hetzner-nl-1
 
 # Report consistency without writing inventory
-ansible-playbook -i inventory/production.ini playbooks/anti_censorship/server/remnawave_verify.yaml --limit=hetzner-nl-1 --check
+ansible-playbook -i inventory/production.yml playbooks/anti_censorship/server/remnawave_verify.yaml --limit=hetzner-nl-1 --check
 ```
 
 Generation and verification both try to fill missing inbound keys before building the model. In `--check` those keys are temporary and consistency problems are reported without failing the play. Once keys are saved, run verification without `--check` if you want consistency problems to fail the command. Keep any `--diff` output private: a profile diff can contain private keys.
@@ -81,7 +81,7 @@ Run the single-stage playbooks in this order. To run only some stages: `-e vpn_s
 
 **Review before applying:**
 
-- Everything the role creates is tagged `MANAGED_BY:ANSIBLE` and `ENVIRONMENT:<inventory file name>`. Untagged objects and objects of another inventory (`staging.ini`) are left alone.
+- Everything the role creates is tagged `MANAGED_BY:ANSIBLE` and `ENVIRONMENT:<inventory file name>`. Untagged objects and objects of another inventory (`staging.yml`) are left alone.
 - The tracked inventory sets `vpn_server_remnawave_nodes_publish_state` and `vpn_server_remnawave_hosts_publish_state` to `enabled`. Set both to `disabled` before generating objects that must not start serving until later; rerun with the intended publish state once ready.
 - Pruning disables hosts and nodes that are no longer in the inventory. Unused generated config profiles are **deleted**.
 - Never rename a live inbound tag.
